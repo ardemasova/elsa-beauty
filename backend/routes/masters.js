@@ -3,6 +3,7 @@ const db = require("../db");
 const { authenticateToken } = require("../middleware/auth");
 const { resolveTenantSchema } = require("../utils/tenant");
 const { requireFeature } = require('../middleware/featureGuard');
+const { assertMasterLimit, ProvisioningError } = require("../services/provisioning");
 
 const router = express.Router();
 
@@ -145,6 +146,12 @@ router.post("/", authenticateToken, requireFeature('masters'), async (req, res) 
 
     if (!(await userBelongsToBranch(req, userId))) {
       return res.status(400).json({ message: "The selected user does not belong to this branch" });
+    }
+    try {
+      await assertMasterLimit(db, req.user.accountId);
+    } catch (e) {
+      if (e instanceof ProvisioningError) return res.status(e.status).json({ message: e.message });
+      throw e;
     }
 
     const { rows } = await db.query(

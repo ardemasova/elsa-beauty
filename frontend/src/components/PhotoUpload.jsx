@@ -1,25 +1,24 @@
 import { useMemo, useState } from "react";
-import { uploadPhoto, toAbsoluteUploadUrl } from "../api/uploadApi";
+import { uploadPhoto } from "../api/uploadApi";
+import Avatar from "./Avatar";
 
 /**
  * props:
- * - entity: "masters" | "clients"
+ * - entity: "masters" | "clients" | "services" | "items"
+ * - name: shown as initials while there is no photo
  * - id: uuid (обязателен)
  * - token: string (обязателен)
  * - currentUrl: string | null  (то, что хранится в БД, например "/uploads/...")
  * - onUploaded: (newUrl: string) => void
  */
-export default function PhotoUpload({ entity, id, token, currentUrl, onUploaded }) {
+export default function PhotoUpload({ entity, id, token, currentUrl, onUploaded, name }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   // Показываем либо текущую картинку из БД, либо выбранный локальный preview
   const [localPreview, setLocalPreview] = useState("");
 
-  const imgSrc = useMemo(() => {
-    if (localPreview) return localPreview; // blob:
-    return toAbsoluteUploadUrl(currentUrl);
-  }, [localPreview, currentUrl]);
+  const imgSrc = useMemo(() => localPreview || currentUrl || "", [localPreview, currentUrl]);
 
   const handlePick = async (e) => {
     const file = e.target.files?.[0];
@@ -51,27 +50,7 @@ export default function PhotoUpload({ entity, id, token, currentUrl, onUploaded 
   return (
     <div style={{ display: "grid", gap: 10 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-        <div
-          style={{
-            width: 56,
-            height: 56,
-            borderRadius: 12,
-            overflow: "hidden",
-            border: "1px solid #e5e7eb",
-            background: "#f3f4f6",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontWeight: 600,
-            color: "#6b7280",
-          }}
-        >
-          {imgSrc ? (
-            <img src={imgSrc} alt="photo" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-          ) : (
-            "No"
-          )}
-        </div>
+        <Avatar url={imgSrc} name={name} size={56} shape="square" />
 
         <label
           style={{
@@ -84,7 +63,7 @@ export default function PhotoUpload({ entity, id, token, currentUrl, onUploaded 
             cursor: loading ? "not-allowed" : "pointer",
             background: "#fff",
             color: "#005067",
-            fontWeight: 600,
+            fontWeight: 500,
             opacity: loading ? 0.7 : 1,
             whiteSpace: "nowrap",
           }}
@@ -101,7 +80,7 @@ export default function PhotoUpload({ entity, id, token, currentUrl, onUploaded 
       </div>
 
       {error && (
-        <div style={{ background: "#fee2e2", color: "#991b1b", padding: 12, borderRadius: 8, fontWeight: 600 }}>
+        <div role="alert" style={{ background: "#fdf2f6", color: "#8a3456", padding: "10px 12px", borderRadius: 8, fontSize: 14 }}>
           {error}
         </div>
       )}

@@ -24,7 +24,8 @@ const { resolveTenantSchema } = require("../utils/tenant");
 const { requireFeature } = require("../middleware/featureGuard");
 
 const router = express.Router();
-router.use(authenticateToken, requireFeature("basic_reports"), requireAdmin);
+// AI is part of Pro and Enterprise (feature "ai_basic"); Standard gets 403.
+router.use(authenticateToken, requireFeature("ai_basic"), requireAdmin);
 
 const eur = (v) => `${Number(v || 0).toFixed(2)} EUR`;
 const pct = (v) => (v === null || v === undefined ? "n/a" : `${v > 0 ? "+" : ""}${v}%`);

@@ -37,6 +37,7 @@ const uploadsRoutes = require("./routes/uploads");
 const vatRoutes = require("./routes/vat");
 const expensesRoutes = require("./routes/expenses");
 const demoRegisterRoutes = require("./routes/demo-register");
+const contactRoutes = require("./routes/contact");
 
 const app = express();
 const isProd = process.env.NODE_ENV === "production";
@@ -75,7 +76,14 @@ app.use(express.urlencoded({ extended: true, limit: "200kb" }));
 
 // Uploaded photos (static files). Missing files return 404 without reaching the API.
 const uploadsPath = path.join(__dirname, "uploads");
-fs.mkdirSync(uploadsPath, { recursive: true });
+try {
+  fs.mkdirSync(uploadsPath, { recursive: true });
+  fs.accessSync(uploadsPath, fs.constants.W_OK);
+} catch (err) {
+  // The app still starts; only photo uploads fail, with a clear message.
+  console.error(`Photos folder ${uploadsPath} is not writable (${err.code}). Photo uploads will fail.` +
+    " On the server run: sudo chown -R 1000:1000 backend/uploads");
+}
 app.use("/uploads", express.static(uploadsPath, { fallthrough: false, dotfiles: "deny", index: false }));
 
 // API responses must never be cached by browsers or proxies (they carry private data).
@@ -106,6 +114,7 @@ const limiter = (windowMinutes, max, message) =>
 app.use("/api/auth/login", limiter(15, 20, "Too many login attempts. Try again in 15 minutes."));
 app.use("/api/auth/change-password", limiter(15, 10, "Too many attempts. Try again later."));
 app.use("/api/demo-register", limiter(60, 5, "Too many registrations from this address. Try again later."));
+app.use("/api/contact", limiter(60, 5, "Too many messages from this address. Please write to info@elsaerp.com."));
 // AI calls cost money per request.
 app.use(["/api/reports/admin-chat", "/api/reports/ai-summary", "/api/reports/schedule-insights"],
   limiter(60, 60, "AI request limit reached. Try again later."));
@@ -139,6 +148,7 @@ app.use("/api/tenants", tenantsRouter);
 app.use("/api/vat", vatRoutes);
 app.use("/api/expenses", expensesRoutes);
 app.use("/api/demo-register", demoRegisterRoutes);
+app.use("/api/contact", contactRoutes);
 app.use("/api/uploads", uploadsRoutes);
 
 // 404

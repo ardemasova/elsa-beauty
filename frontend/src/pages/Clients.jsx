@@ -1,47 +1,16 @@
 import { useState, useEffect } from "react";
 import { fetchClientsByType, createClient, updateClient, deleteClient } from "../api/api";
 import PhotoUpload from "../components/PhotoUpload";
-import { toAbsoluteUploadUrl } from "../api/uploadApi";
+import Avatar from "../components/Avatar";
 import { exportRowsToExcel } from "../utils/exportExcel";
 import "./Clients.css";
 
 const AVATAR_SIZE = 54;
 
 function AvatarCell({ url, alt }) {
-  return url ? (
-    <img
-      src={toAbsoluteUploadUrl(url)}
-      alt={alt}
-      style={{
-        width: AVATAR_SIZE,
-        height: AVATAR_SIZE,
-        borderRadius: "50%",
-        objectFit: "cover",
-        border: "2px solid rgba(0, 80, 103, 0.2)",
-        display: "block",
-        margin: "0 auto",
-      }}
-      loading="lazy"
-    />
-  ) : (
-    <div
-      style={{
-        width: AVATAR_SIZE,
-        height: AVATAR_SIZE,
-        borderRadius: "50%",
-        background: "#f3f4f6",
-        border: "2px dashed rgba(0, 80, 103, 0.2)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        margin: "0 auto",
-        color: "#9ca3af",
-        fontWeight: 600,
-        fontSize: 12,
-      }}
-      title="No photo"
-    >
-      —
+  return (
+    <div style={{ display: "flex", justifyContent: "center" }}>
+      <Avatar url={url} name={String(alt || "").replace(/ photo$/, "")} size={AVATAR_SIZE} />
     </div>
   );
 }
@@ -290,6 +259,7 @@ export default function Clients() {
                   id={editingId}
                   token={token}
                   currentUrl={editingPartner?.photo_url || ""}
+                  name={editingPartner?.name}
                   onUploaded={(newUrl) => {
                    if (!newUrl) return;
 

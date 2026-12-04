@@ -4,6 +4,7 @@ import ReportAnalysis from "../components/ai/ReportAnalysis";
 import AdminAssistant from "../components/ai/AdminAssistant";
 import ScheduleInsights from "../components/ai/ScheduleInsights";
 import aiIcon from "../assets/icons/AIicon.png";
+import { getSession } from "../auth/session";
 import "./AIAssistant.css";
 
 function decodeToken(token) {
@@ -35,6 +36,19 @@ export default function AIAssistant() {
       setActiveTab("report-analysis");
     }
   }, [token, navigate, isAdmin, activeTab]);
+
+  const features = getSession()?.features;
+  if (Array.isArray(features) && !features.includes("ai_basic")) {
+    return (
+      <div className="ai-assistant-container">
+        <div className="ai-upgrade">
+          <h1>AI Assistant</h1>
+          <p>The AI assistant is part of the Pro and Enterprise plans. It summarises your figures in plain language, explains what changed and answers questions about your salon.</p>
+          <a className="ai-upgrade__btn" href="https://elsaerp.com/?topic=upgrade&plan=pro#contact" target="_blank" rel="noreferrer">Ask to switch to Pro</a>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="ai-assistant-container">

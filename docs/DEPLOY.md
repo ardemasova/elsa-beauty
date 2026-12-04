@@ -252,3 +252,53 @@ docker compose up -d
 После обновления в «Settings» каждого салона заполните блок «Opening hours
 and goal»: часы работы, рабочие дни и цель по выручке на месяц (с НДС).
 Без цели шкала Revenue сравнивает с теми же датами прошлого года.
+
+# Обновление: лендинг, форма связи, письмо с демо (этап 6)
+
+Новое в backend: `POST /api/contact` (форма «Contact Us» на elsaerp.com).
+Заявки уходят на `info@elsaerp.com` (адрес можно сменить переменной
+`INFO_EMAIL` в `.env`), отправитель получает копию.
+
+Миграции: `public/003` (AI только в Pro и Enterprise) и `tenant/007` (фото
+у услуг и товаров).
+
+```bash
+cd ~/ELSA_BEAUTY/ELSA_BEAUTY_git
+./scripts/backup.sh
+git checkout main && git pull
+docker compose build backend frontend
+docker compose run --rm backend npm run migrate
+docker compose up -d --force-recreate backend frontend
+```
+
+Папка с фото должна принадлежать пользователю контейнера (uid 1000), иначе
+загрузка фото падает с ошибкой. Один раз:
+
+```bash
+sudo chown -R 1000:1000 backend/uploads
+```
+
+Старые фото, удалённые с диска при обновлении на этапе 1, восстанавливаются
+из истории git (git при этом не меняется):
+
+```bash
+git archive 8657ca6^ backend/uploads | tar -x -C .
+sudo chown -R 1000:1000 backend/uploads
+```
+
+Лендинг — это статические файлы из `frontend-landing/dist`. Узнать, откуда
+nginx отдаёт elsaerp.com:
+
+```bash
+sudo nginx -T 2>/dev/null | grep -B2 -A8 "server_name elsaerp.com"
+```
+
+Если `root` указывает на `.../ELSA_BEAUTY_git/frontend-landing/dist`, достаточно
+`git pull`. Если на другую папку (например `/var/www/elsaerp`), скопируйте файлы:
+
+```bash
+sudo cp -r frontend-landing/dist/* /var/www/elsaerp/      # путь из root
+```
+
+Проверка: на elsaerp.com откройте Pricing → Enterprise → Contact us и
+отправьте сообщение; письмо должно прийти на info@elsaerp.com.

@@ -275,6 +275,30 @@ async function assertUserLimit(q, accountId) {
   }
 }
 
+/** Active masters across all active branches of the account vs the plan's limit. */
+async function assertMasterLimit(q, accountId) {
+  const plan = await q.query(
+    `SELECT p.max_masters FROM public.accounts a JOIN public.plans p ON p.id = a.plan_id WHERE a.id = $1`,
+    [accountId]
+  );
+  if (!plan.rows.length) throw new ProvisioningError("Account not found", 404);
+  const max = plan.rows[0].max_masters;
+  if (max == null) return;
+  const branches = await q.query(
+    `SELECT schema_name FROM public.tenants WHERE account_id = $1 AND is_active`,
+    [accountId]
+  );
+  let used = 0;
+  for (const { schema_name } of branches.rows) {
+    if (!isValidSchemaName(schema_name)) continue;
+    const r = await q.query(`SELECT count(*)::int AS k FROM ${quoteIdent(schema_name)}.masters WHERE is_active`);
+    used += r.rows[0].k;
+  }
+  if (used >= max) {
+    throw new ProvisioningError(`Your plan allows ${max} active masters. Upgrade the plan to add more.`, 403);
+  }
+}
+
 /**
  * Creates an account with its owner and first branch.
  * Used by the onboarding script and by the demo sign-up.
@@ -333,5 +357,6 @@ module.exports = {
   createAccount,
   createTenant,
   assertUserLimit,
+  assertMasterLimit,
   ProvisioningError,
 };

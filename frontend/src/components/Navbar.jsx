@@ -120,6 +120,10 @@ function ChangePasswordModal({ onClose }) {
 }
 
 export default function Navbar({ onCollapsedChange }) {
+  // AI is part of Pro and Enterprise. Older saved sessions have no feature
+  // list: show AI until the server says otherwise.
+  const savedFeatures = getSession()?.features;
+  const hasAI = !Array.isArray(savedFeatures) || savedFeatures.includes("ai_basic");
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -193,7 +197,8 @@ export default function Navbar({ onCollapsedChange }) {
         title: "Reports",
         items: [
           { path: "/reports", label: "Reports", icon: reportsIcon },
-          ...(isMaster ? [] : [{ path: "/ai-assistant", label: "AI Assistant", icon: AIIcon }]),
+          // AI is in Pro and Enterprise only
+          ...(isMaster || !hasAI ? [] : [{ path: "/ai-assistant", label: "AI Assistant", icon: AIIcon }]),
         ],
       },
       // hide Settings section entirely for master
@@ -208,7 +213,7 @@ export default function Navbar({ onCollapsedChange }) {
     ];
 
     return sections;
-  }, [isMaster]);
+  }, [isMaster, hasAI]);
 
   return (
     <>

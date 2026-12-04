@@ -1,3 +1,5 @@
+import PhotoUpload from "../components/PhotoUpload";
+import Avatar from "../components/Avatar";
 import { useState, useEffect, useMemo } from "react";
 import {
   fetchServices,
@@ -15,6 +17,8 @@ import {
 } from "../api/api";
 import { exportRowsToExcel } from "../utils/exportExcel";
 import "./Appointments.css";
+
+const eur = (v) => `${(Number(v) || 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 
 export default function Services() {
   const token = localStorage.getItem("token");
@@ -362,6 +366,7 @@ export default function Services() {
             <table>
               <thead>
                 <tr>
+                  <th aria-label="Photo"></th>
                   <th>Name</th>
                   <th>Duration</th>
                   <th>Price</th>
@@ -379,12 +384,13 @@ export default function Services() {
 
                     return (
                       <tr key={s.id}>
+                        <td style={{ width: 52 }}><Avatar url={s.photo_url} name={s.name} size={36} shape="square" /></td>
                         <td>{s.name}</td>
                         <td>{s.duration} min</td>
-                        <td>${(Number(s.price) || 0).toFixed(2)}</td>
-                        <td>${(Number(s.cost) || 0).toFixed(2)}</td>
+                        <td>{eur(s.price)}</td>
+                        <td>{eur(s.cost)}</td>
                         <td style={{ fontWeight: 600, color: profitOk ? "#16a34a" : "#dc2626" }}>
-                          ${profit.toFixed(2)}
+                          {eur(profit)}
                         </td>
                         <td>
                           <span
@@ -413,7 +419,7 @@ export default function Services() {
                   })
                 ) : (
                   <tr>
-                    <td colSpan="7" style={{ textAlign: "center", color: "#9ca3af" }}>
+                    <td colSpan="8" style={{ textAlign: "center", color: "#9ca3af" }}>
                       No services yet
                     </td>
                   </tr>
@@ -458,6 +464,15 @@ export default function Services() {
                 cost: Number(editingService.cost) || 0,
                 is_active: Boolean(editingService.is_active),
               }}
+              photo={{
+                entity: "services",
+                id: editingService.id,
+                url: editingService.photo_url || "",
+                onUploaded: (url) => {
+                  setEditingService((prev) => ({ ...prev, photo_url: url }));
+                  setServices((list) => list.map((x) => (x.id === editingService.id ? { ...x, photo_url: url } : x)));
+                },
+              }}
               onClose={() => setEditingService(null)}
               onSubmit={(values) =>
                 handleUpdate(editingService.id, {
@@ -498,6 +513,7 @@ export default function Services() {
             <table>
               <thead>
                 <tr>
+                  <th aria-label="Photo"></th>
                   <th>Name</th>
                   <th>Unit</th>
                   <th>Price</th>
@@ -516,12 +532,13 @@ export default function Services() {
 
                     return (
                       <tr key={i.id}>
+                        <td style={{ width: 52 }}><Avatar url={i.photo_url} name={i.name} size={36} shape="square" /></td>
                         <td>{i.name}</td>
                         <td>{i.unit}</td>
-                        <td>${(Number(i.price) || 0).toFixed(2)}</td>
-                        <td>${(Number(i.cost) || 0).toFixed(2)}</td>
+                        <td>{eur(i.price)}</td>
+                        <td>{eur(i.cost)}</td>
                         <td style={{ fontWeight: 600, color: profitOk ? "#16a34a" : "#dc2626" }}>
-                          ${profit.toFixed(2)}
+                          {eur(profit)}
                         </td>
                         <td>{(Number(i.stock_qty) || 0).toString()}</td>
                         <td>
@@ -551,7 +568,7 @@ export default function Services() {
                   })
                 ) : (
                   <tr>
-                    <td colSpan="8" style={{ textAlign: "center", color: "#9ca3af" }}>
+                    <td colSpan="9" style={{ textAlign: "center", color: "#9ca3af" }}>
                       No items yet
                     </td>
                   </tr>
@@ -598,6 +615,15 @@ export default function Services() {
                 cost: Number(editingItem.cost) || 0,
                 stock_qty: Number(editingItem.stock_qty) || 0,
                 is_active: Boolean(editingItem.is_active),
+              }}
+              photo={{
+                entity: "items",
+                id: editingItem.id,
+                url: editingItem.photo_url || "",
+                onUploaded: (url) => {
+                  setEditingItem((prev) => ({ ...prev, photo_url: url }));
+                  setItems((list) => list.map((x) => (x.id === editingItem.id ? { ...x, photo_url: url } : x)));
+                },
               }}
               onClose={() => setEditingItem(null)}
               onSubmit={(values) =>
@@ -712,7 +738,7 @@ export default function Services() {
   );
 }
 
-function ServiceModal({ title, initialValues, loading, onClose, onSubmit, submitLabel }) {
+function ServiceModal({ title, initialValues, loading, onClose, onSubmit, submitLabel, photo }) {
   const [name, setName] = useState(initialValues.name);
   const [duration, setDuration] = useState(initialValues.duration);
   const [price, setPrice] = useState(initialValues.price);
@@ -744,6 +770,20 @@ function ServiceModal({ title, initialValues, loading, onClose, onSubmit, submit
         <h3>{title}</h3>
 
         <form onSubmit={handleSubmit}>
+          {photo && (
+            <div className="form-group">
+              <label>Photo</label>
+              <PhotoUpload
+                entity={photo.entity}
+                id={photo.id}
+                token={localStorage.getItem("token")}
+                currentUrl={photo.url}
+                name={initialValues.name}
+                onUploaded={photo.onUploaded}
+              />
+            </div>
+          )}
+
           <div className="form-group">
             <label>Service Name *</label>
             <input
@@ -819,7 +859,7 @@ function ServiceModal({ title, initialValues, loading, onClose, onSubmit, submit
   );
 }
 
-function ItemModal({ title, initialValues, loading, onClose, onSubmit, submitLabel }) {
+function ItemModal({ title, initialValues, loading, onClose, onSubmit, submitLabel, photo }) {
   const [name, setName] = useState(initialValues.name);
   const [unit, setUnit] = useState(initialValues.unit);
   const [price, setPrice] = useState(initialValues.price);
@@ -854,6 +894,20 @@ function ItemModal({ title, initialValues, loading, onClose, onSubmit, submitLab
         <h3>{title}</h3>
 
         <form onSubmit={handleSubmit}>
+          {photo && (
+            <div className="form-group">
+              <label>Photo</label>
+              <PhotoUpload
+                entity={photo.entity}
+                id={photo.id}
+                token={localStorage.getItem("token")}
+                currentUrl={photo.url}
+                name={initialValues.name}
+                onUploaded={photo.onUploaded}
+              />
+            </div>
+          )}
+
           <div className="form-group">
             <label>Item Name *</label>
             <input
