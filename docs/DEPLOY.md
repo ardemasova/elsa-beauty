@@ -252,3 +252,33 @@ docker compose up -d
 После обновления в «Settings» каждого салона заполните блок «Opening hours
 and goal»: часы работы, рабочие дни и цель по выручке на месяц (с НДС).
 Без цели шкала Revenue сравнивает с теми же датами прошлого года.
+
+# Обновление: лендинг, форма связи, письмо с демо (этап 6)
+
+Новое в backend: `POST /api/contact` (форма «Contact Us» на elsaerp.com).
+Заявки уходят на `info@elsaerp.com` (адрес можно сменить переменной
+`INFO_EMAIL` в `.env`), отправитель получает копию. Миграций нет.
+
+```bash
+cd ~/ELSA_BEAUTY/ELSA_BEAUTY_git
+git checkout main && git pull
+docker compose build backend
+docker compose up -d --force-recreate backend
+```
+
+Лендинг — это статические файлы из `frontend-landing/dist`. Узнать, откуда
+nginx отдаёт elsaerp.com:
+
+```bash
+sudo nginx -T 2>/dev/null | grep -B2 -A8 "server_name elsaerp.com"
+```
+
+Если `root` указывает на `.../ELSA_BEAUTY_git/frontend-landing/dist`, достаточно
+`git pull`. Если на другую папку (например `/var/www/elsaerp`), скопируйте файлы:
+
+```bash
+sudo cp -r frontend-landing/dist/* /var/www/elsaerp/      # путь из root
+```
+
+Проверка: на elsaerp.com откройте Pricing → Enterprise → Contact us и
+отправьте сообщение; письмо должно прийти на info@elsaerp.com.

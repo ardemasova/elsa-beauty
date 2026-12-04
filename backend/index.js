@@ -37,6 +37,7 @@ const uploadsRoutes = require("./routes/uploads");
 const vatRoutes = require("./routes/vat");
 const expensesRoutes = require("./routes/expenses");
 const demoRegisterRoutes = require("./routes/demo-register");
+const contactRoutes = require("./routes/contact");
 
 const app = express();
 const isProd = process.env.NODE_ENV === "production";
@@ -106,6 +107,7 @@ const limiter = (windowMinutes, max, message) =>
 app.use("/api/auth/login", limiter(15, 20, "Too many login attempts. Try again in 15 minutes."));
 app.use("/api/auth/change-password", limiter(15, 10, "Too many attempts. Try again later."));
 app.use("/api/demo-register", limiter(60, 5, "Too many registrations from this address. Try again later."));
+app.use("/api/contact", limiter(60, 5, "Too many messages from this address. Please write to info@elsaerp.com."));
 // AI calls cost money per request.
 app.use(["/api/reports/admin-chat", "/api/reports/ai-summary", "/api/reports/schedule-insights"],
   limiter(60, 60, "AI request limit reached. Try again later."));
@@ -139,6 +141,7 @@ app.use("/api/tenants", tenantsRouter);
 app.use("/api/vat", vatRoutes);
 app.use("/api/expenses", expensesRoutes);
 app.use("/api/demo-register", demoRegisterRoutes);
+app.use("/api/contact", contactRoutes);
 app.use("/api/uploads", uploadsRoutes);
 
 // 404

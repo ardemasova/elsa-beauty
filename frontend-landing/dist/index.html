@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ELSA Beauty - Salon Management System</title>
+    <title>ELSA ERP Beauty Edition: salon management software</title>
+    <meta name="description" content="Calendar by master, payments and invoices with VAT, dashboard and reports for beauty salons. Try ELSA free for 14 days.">
     <style>
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap');
 
@@ -14,6 +15,7 @@
             --nav-text: #f9f9f9;
             --nav-text-soft: #feb9c7;
         }
+        button, input, select, textarea { font-family: inherit; }
         * {
             margin: 0;
             padding: 0;
@@ -24,7 +26,7 @@
             font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     
             line-height: 1.6;
-            color: #1f2937;
+            color: #374151;
             background: #ffffff;
         }
         
@@ -449,7 +451,7 @@
         .pricing h2 {
             font-size: 2.5rem;
             margin-bottom: 30px;
-            color: #0f172a;
+            color: #005067;
             font-weight: 800;
             letter-spacing: -0.5px;
         }
@@ -553,7 +555,7 @@
         .price-card h3 {
             font-size: 1.5rem;
             margin-bottom: 12px;
-            color: #0f172a;
+            color: #005067;
             font-weight: 700;
         }
         
@@ -935,11 +937,9 @@
         }
         
         .form-group label {
-            font-weight: 700;
-            color: #0f172a;
+            font-weight: 500;
+            color: #374151;
             font-size: 0.9rem;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
         }
         
         .form-group input {
@@ -1142,6 +1142,98 @@
                 font-size: 16px;
             }
         }
+
+        /* ---------- pricing extras ---------- */
+        .price-vat { color: #9ca3af; }
+        .pricing-note {
+            text-align: center;
+            margin-top: 32px;
+            color: #6b7280;
+            font-size: 0.95rem;
+        }
+        .pricing-note a { color: var(--nav-accent); font-weight: 600; text-decoration: none; }
+        .pricing-note a:hover { color: var(--nav-bg); text-decoration: underline; }
+
+        /* ---------- contact ---------- */
+        .contact {
+            padding: 80px 32px;
+            background: #f9f7f2;
+            border-top: 1px solid #e5e7eb;
+            scroll-margin-top: 90px;
+        }
+        .contact-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+            gap: 48px;
+            align-items: start;
+        }
+        .contact-intro h2 {
+            font-size: 2.5rem;
+            color: #005067;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin-bottom: 16px;
+        }
+        .contact-intro p { color: #6b7280; font-size: 1.02rem; line-height: 1.8; margin-bottom: 28px; }
+        .contact-details { display: grid; grid-template-columns: auto 1fr; gap: 8px 20px; }
+        .contact-details dt { color: #9ca3af; font-size: 0.9rem; }
+        .contact-details dd { margin: 0; }
+        .contact-details a { color: var(--nav-accent-2); font-weight: 600; text-decoration: none; }
+        .contact-details a:hover { color: #a65e76; }
+        .contact-form {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+        .contact-form select,
+        .contact-form textarea,
+        .contact-form input {
+            font: inherit;
+            font-size: 0.95rem;
+            color: #374151;
+            border: 1px solid #d9e1e4;
+            border-radius: 8px;
+            padding: 11px 12px;
+            background: #fff;
+            width: 100%;
+        }
+        .contact-form textarea { resize: vertical; min-height: 120px; }
+        .contact-form select:focus,
+        .contact-form textarea:focus,
+        .contact-form input:focus {
+            outline: none;
+            border-color: var(--nav-accent);
+            box-shadow: 0 0 0 3px rgba(3, 131, 154, 0.15);
+        }
+        .contact-form .is-invalid { border-color: var(--nav-accent-2); }
+        .optional { color: #9ca3af; font-weight: 400; }
+        .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+        .contact-submit { align-self: flex-start; padding: 12px 32px; }
+        .contact-submit:disabled { opacity: 0.6; cursor: default; }
+        .contact-form.is-sent .form-row,
+        .contact-form.is-sent > .form-group,
+        .contact-form.is-sent .contact-submit { display: none; }
+        @keyframes contactFlash { from { box-shadow: 0 0 0 0 rgba(3, 131, 154, 0.35); } to { box-shadow: 0 0 0 14px rgba(3, 131, 154, 0); } }
+        .contact-form.is-highlight { animation: contactFlash 0.9s ease-out 2; }
+
+        @media (max-width: 860px) {
+            .contact-grid { grid-template-columns: 1fr; gap: 28px; }
+            .contact-intro h2 { font-size: 2rem; }
+        }
+        @media (max-width: 560px) {
+            .contact { padding: 56px 16px; }
+            .contact-form { padding: 20px; }
+            .form-row { grid-template-columns: 1fr; }
+            .contact-submit { width: 100%; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .contact-form.is-highlight { animation: none; }
+        }
     </style>
 </head>
 <body>
@@ -1154,7 +1246,7 @@
                 <a href="#about">About Us</a>
                 <a href="#features">Features</a>
                 <a href="#pricing">Pricing</a>
-                <a href="#contact-info">Contact</a>
+                <a href="#contact">Contact</a>
                 <div class="nav-actions">
                     <button class="btn" onclick="openDemoModal()">Get Free Demo</button>
                     <a href="https://app.elsaerp.com" class="nav-signin">Sign In</a>
@@ -1196,177 +1288,165 @@
                 <h2>Powerful tools for daily salon operations</h2>
                 <p class="features-showcase-subtitle">Everything you need to streamline your business and focus on what matters most</p>
             </div>
-            
-            <!-- Feature 1: Smart Calendar -->
+
+            <!-- Feature 1: Calendar -->
             <div class="feature-showcase-item">
                 <div class="feature-showcase-image">
-                   <img src="./Appointments.png" alt="Smart Appointment Calendar" class="feature-showcase-image">
+                    <img src="./Appointments.jpg" alt="Day view of the calendar with one column per master" class="feature-showcase-image" loading="lazy">
                 </div>
                 <div class="feature-showcase-content">
-                    <h3>Smart Calendar</h3>
-                    <h4>Smart Appointment Calendar</h4>
-                    <p>Organize appointments across all masters in one unified calendar. ELSA automatically manages scheduling logic, prevents overlapping bookings, and keeps service durations consistent.</p>
-                    <p>Whether you operate a single beauty studio or multiple branches, your team always has a clear real-time view of appointments, availability, and workload.</p>
-                    <p>Designed for fast daily operations with minimal administrative overhead.</p>
+                    <h3>Calendar</h3>
+                    <h4>A calendar built around your masters</h4>
+                    <p>See the whole day with one column per master, each in their own colour. Click an empty slot to book that master at that time; ELSA fills in the service duration and never lets two visits overlap.</p>
+                    <p>Switch to a single master's week, or to a month overview that shows how many visits and how much work each day holds.</p>
+                    <p>Masters log in with their own account and see their own schedule.</p>
                 </div>
             </div>
-            
-            <!-- Feature 2: Reports & Analytics -->
+
+            <!-- Feature 2: Dashboard & reports -->
             <div class="feature-showcase-item">
                 <div class="feature-showcase-image">
-                    [Image Placeholder]
+                    <img src="./Dashboard.jpg" alt="Dashboard with revenue, visits, occupancy and payments" class="feature-showcase-image" loading="lazy">
                 </div>
                 <div class="feature-showcase-content">
-                    <h3>Reports & Analytics</h3>
-                    <h4>Financial Reports & Business Analytics</h4>
-                    <p>Get a clear understanding of how your business performs every day. ELSA automatically tracks completed appointments, revenue, cancellations, and master performance — transforming operational data into actionable business insights.</p>
-                    <p>Monitor revenue trends, identify your top-performing services and specialists, and make decisions based on real numbers instead of assumptions.</p>
-                    <p>AI-powered summaries help simplify analytics and explain important changes in business performance.</p>
+                    <h3>Dashboard &amp; Reports</h3>
+                    <h4>Know how the salon is doing, every day</h4>
+                    <p>The dashboard shows money received against your monthly goal, what is already booked ahead, how full each master is and which hours are quiet. Click a day or a master and every figure follows.</p>
+                    <p>Reports add up income, expenses and masters' commissions into one result, with VAT shown separately, unpaid visits listed and a print-ready PDF for your accountant.</p>
+                    <p>An AI assistant answers questions about your figures in plain language.</p>
                 </div>
             </div>
-            
-            <!-- Feature 3: Invoices & Payments -->
+
+            <!-- Feature 3: Payments & invoices -->
             <div class="feature-showcase-item">
                 <div class="feature-showcase-image">
-                    <img src="./Invoices.png" class="feature-showcase-image">
+                    <img src="./Invoices.jpg" alt="An invoice with the VAT split out" class="feature-showcase-image" loading="lazy">
                 </div>
                 <div class="feature-showcase-content">
-                    <h3>Invoices & Payments</h3>
-                    <h4>Payments & Professional Invoicing</h4>
-                    <p>Manage payments and generate professional invoices directly from completed appointments. ELSA simplifies financial workflows by connecting services, payments, and reporting into one centralized system.</p>
-                    <p>Generate print-ready invoices in seconds, maintain transparent financial records, and reduce manual administrative work for your team.</p>
+                    <h3>Payments &amp; Invoices</h3>
+                    <h4>Payments, invoices and refunds in order</h4>
+                    <p>Take a payment for a visit or a product sale and print the invoice in one click. Every invoice gets a correlative number in your branch's own series, with the VAT split out.</p>
+                    <p>Refunds are issued as credit notes linked to the original invoice, so issued invoices are never rewritten and your records stay clean.</p>
                 </div>
             </div>
         </div>
     </section>
-    
+
     <section class="features" id="features">
         <div class="container">
             <div class="features-header">
                 <h2>Everything you need to run your salon</h2>
-                <p class="features-description">ELSA combines scheduling, financial management, reporting, and operational tools into one centralized platform for beauty businesses.</p>
+                <p class="features-description">ELSA brings scheduling, payments, invoicing and reporting together in one system for beauty salons and salon networks.</p>
             </div>
-            
+
             <div class="features-grid">
-                <!-- Appointment Management -->
                 <div class="feature-card">
-                    <div class="feature-icon"></div>
-                    <h3>Appointment Management</h3>
+                    <h3>Appointments</h3>
                     <ul>
-                        <li>Smart appointment calendar</li>
-                        <li>Automatic service duration calculation</li>
-                        <li>Multi-master scheduling</li>
-                        <li>Appointment statuses</li>
-                        <li>Overlap prevention</li>
-                        <li>Daily workload overview</li>
+                        <li>Day view with a column per master</li>
+                        <li>Week of one master, month overview</li>
+                        <li>Click a free slot to book</li>
+                        <li>Service durations filled in automatically</li>
+                        <li>No overlapping bookings</li>
+                        <li>Visit statuses: planned, done, cancelled</li>
                     </ul>
                 </div>
-                
-                <!-- Team & Staff Management -->
+
                 <div class="feature-card">
-                    <div class="feature-icon"></div>
-                    <h3>Team & Staff Management</h3>
+                    <h3>Team &amp; Clients</h3>
                     <ul>
-                        <li>Masters and employee accounts</li>
-                        <li>Role-based access control</li>
-                        <li>Personal schedules</li>
-                        <li>Performance tracking</li>
-                        <li>Revenue by specialist</li>
+                        <li>Own login for every master</li>
+                        <li>Roles: owner, administrator, master</li>
+                        <li>Commission per master</li>
+                        <li>Client list with contact details</li>
+                        <li>Most loyal clients and those not seen for 60+ days</li>
+                        <li>Export lists to Excel</li>
                     </ul>
                 </div>
-                
-                <!-- Payments & Finance -->
+
                 <div class="feature-card">
-                    <div class="feature-icon"></div>
-                    <h3>Payments & Finance</h3>
+                    <h3>Payments &amp; Invoices</h3>
                     <ul>
-                        <li>Payment tracking</li>
-                        <li>Revenue analytics</li>
-                        <li>Daily financial reports</li>
-                        <li>Service-based revenue</li>
-                        <li>Cancellation monitoring</li>
-                        <li>Professional invoicing</li>
+                        <li>Payments by card or cash</li>
+                        <li>Invoices with correlative numbering per branch</li>
+                        <li>VAT split out on every invoice</li>
+                        <li>Refunds as credit notes</li>
+                        <li>Product sales and stock items</li>
+                        <li>Expenses and supplier payments</li>
                     </ul>
                 </div>
-                
-                <!-- Reports & Analytics -->
+
                 <div class="feature-card">
-                    <div class="feature-icon"></div>
-                    <h3>Reports & Analytics</h3>
+                    <h3>Dashboard &amp; Reports</h3>
                     <ul>
-                        <li>Business performance reports</li>
-                        <li>Revenue trends</li>
-                        <li>Top-performing services</li>
-                        <li>Master performance analytics</li>
-                        <li>AI-generated summaries</li>
-                        <li>Financial insights</li>
+                        <li>Revenue against your monthly goal</li>
+                        <li>Booked revenue ahead (forecast)</li>
+                        <li>Occupancy of each master</li>
+                        <li>Busiest and quietest hours</li>
+                        <li>Income, expenses and result, with VAT</li>
+                        <li>Print-ready PDF reports</li>
                     </ul>
                 </div>
-                
-                <!-- AI Assistant -->
+
                 <div class="feature-card">
-                    <div class="feature-icon"></div>
                     <h3>AI Assistant</h3>
                     <ul>
-                        <li>AI-powered business summaries</li>
-                        <li>Operational insights</li>
-                        <li>Revenue change explanations</li>
-                        <li>Performance analysis</li>
-                        <li>Natural-language business insights</li>
+                        <li>Summaries of the period in plain language</li>
+                        <li>Explains what changed and why</li>
+                        <li>Answers questions about your figures</li>
+                        <li>Tips on schedule and quiet hours</li>
+                        <li>Uses the same figures as your reports</li>
                     </ul>
                 </div>
-                
-                <!-- Platform & Infrastructure -->
+
                 <div class="feature-card">
-                    <div class="feature-icon"></div>
-                    <h3>Platform & Infrastructure</h3>
+                    <h3>Platform</h3>
                     <ul>
-                        <li>Cloud-based SaaS platform</li>
-                        <li>Secure authentication</li>
-                        <li>Multi-tenant architecture</li>
-                        <li>Browser access</li>
-                        <li>Centralized management</li>
-                        <li>Scalable infrastructure</li>
+                        <li>Works in the browser on computer, tablet and phone</li>
+                        <li>Several branches under one account</li>
+                        <li>Each salon's data kept separate</li>
+                        <li>Secure sign-in over HTTPS</li>
+                        <li>Daily backups</li>
+                        <li>Nothing to install</li>
                     </ul>
                 </div>
             </div>
-            
+
             <div class="features-footer">
-                <p><strong>🔥 And we continue improving ELSA with every release.</strong></p>
-                <p>We actively develop new editions and operational tools based on real business workflows and customer feedback.</p>
+                <p><strong>We keep improving ELSA with every release.</strong></p>
+                <p>New tools come from real salon workflows and from what our customers ask for.</p>
             </div>
         </div>
     </section>
-    
+
     <section class="pricing" id="pricing">
         <div class="container">
             <div class="pricing-header">
                 <h2>Simple Pricing</h2>
-                <p class="pricing-description">Choose the plan that fits your salon</p>
+                <p class="pricing-description">Choose the plan that fits your salon. Every plan starts with a free 14-day demo.</p>
             </div>
-            
+
             <div class="toggle-container">
-                <div class="toggle-switch">
-                    <button class="toggle-btn active" data-period="monthly">Monthly</button>
-                    <button class="toggle-btn" data-period="yearly">Yearly</button>
+                <div class="toggle-switch" role="group" aria-label="Billing period">
+                    <button class="toggle-btn active" data-period="monthly" aria-pressed="true">Monthly</button>
+                    <button class="toggle-btn" data-period="yearly" aria-pressed="false">Yearly</button>
                 </div>
             </div>
-            
+
             <div class="pricing-grid">
-                <!-- Standard Plan -->
                 <div class="price-card">
                     <h3>Standard</h3>
-                    <p class="price-description">For small salons</p>
-                    <div class="price-amount">€<span class="price-value">20</span></div>
-                    <p class="price-period">per <span class="period-text">month</span></p>
-                    <button class="btn" onclick="openDemoModal()">Start</button>
+                    <p class="price-description">For one salon</p>
+                    <div class="price-amount">€<span class="price-value" data-month="20" data-year="200">20</span></div>
+                    <p class="price-period">per <span class="period-text">month</span> <span class="price-vat">+ VAT</span></p>
+                    <button class="btn" onclick="openDemoModal()">Try free for 14 days</button>
                     <ul class="price-features">
-                        <li>Appointments</li>
+                        <li>Calendar by master</li>
                         <li>Dashboard</li>
-                        <li>Masters & Users</li>
-                        <li>Payments & Invoices</li>
-                        <li>Basic Reports</li>
-                        <li>AI Assistant</li>
+                        <li>Clients, services and products</li>
+                        <li>Payments, invoices and credit notes</li>
+                        <li>Reports with PDF and Excel export</li>
+                        <li>AI assistant</li>
                     </ul>
                     <div class="price-limits">
                         <h4>Limits</h4>
@@ -1377,21 +1457,19 @@
                         </ul>
                     </div>
                 </div>
-                
-                <!-- Pro Plan (Highlighted) -->
+
                 <div class="price-card highlight">
                     <div class="price-badge">Most popular</div>
                     <h3>Pro</h3>
-                    <p class="price-description">For growing businesses</p>
-                    <div class="price-amount">€<span class="price-value">50</span></div>
-                    <p class="price-period">per <span class="period-text">month</span></p>
-                    <button class="btn" onclick="openDemoModal()">Upgrade</button>
+                    <p class="price-description">For growing salons and small networks</p>
+                    <div class="price-amount">€<span class="price-value" data-month="50" data-year="500">50</span></div>
+                    <p class="price-period">per <span class="period-text">month</span> <span class="price-vat">+ VAT</span></p>
+                    <button class="btn" onclick="openDemoModal()">Try free for 14 days</button>
                     <ul class="price-features">
                         <li>Everything in Standard</li>
-                        <li>Advanced Reports</li>
-                        <li>Mobile Access</li>
-                        <li>AI Insights</li>
-                        <li>AI Assistant Pro</li>
+                        <li>Up to 3 branches under one account</li>
+                        <li>Reports across all branches</li>
+                        <li>More masters and users</li>
                     </ul>
                     <div class="price-limits">
                         <h4>Limits</h4>
@@ -1402,103 +1480,173 @@
                         </ul>
                     </div>
                 </div>
-                
-                <!-- Enterprise Plan -->
+
                 <div class="price-card">
                     <h3>Enterprise</h3>
-                    <p class="price-description">For networks & custom needs</p>
+                    <p class="price-description">For salon networks and custom needs</p>
                     <div class="price-amount">Custom</div>
-                    <p class="price-period">Contact for pricing</p>
-                    <button class="btn" onclick="openDemoModal()">Contact us</button>
+                    <p class="price-period">Contact us for a quote</p>
+                    <button class="btn" onclick="openContact('enterprise', 'enterprise')">Contact us</button>
                     <ul class="price-features">
                         <li>Everything in Pro</li>
-                        <li>Priority Support</li>
-                        <li>Custom Features</li>
+                        <li>Branches, masters and users as you need</li>
+                        <li>Help moving your data from your current system</li>
+                        <li>Priority support</li>
+                        <li>Custom features</li>
                     </ul>
                     <div class="price-limits">
                         <h4>Limits</h4>
                         <ul>
-                            <li>Custom limits</li>
+                            <li>Agreed with you</li>
                         </ul>
                     </div>
                 </div>
             </div>
+            <p class="pricing-note">Yearly plans cost 10 months: two months free. Already using the demo? <a href="#contact" onclick="openContact('upgrade', 'pro'); return false;">Ask us to switch you to a paid plan</a>.</p>
         </div>
     </section>
-    
+
     <section class="faq">
         <div class="container">
             <div class="faq-header">
                 <h2>Frequently Asked Questions</h2>
             </div>
-            
+
             <div class="faq-grid">
                 <div class="faq-item">
-                    <h3>Is ELSA cloud-based?</h3>
-                    <p>Yes. ELSA works directly in your browser without installation.</p>
+                    <h3>How does the free demo work?</h3>
+                    <p>Leave your email and you get your own demo salon, filled with sample masters, clients, appointments and payments, for 14 days. No credit card is needed. Change anything you like: nobody else sees it.</p>
                 </div>
-                
+
                 <div class="faq-item">
-                    <h3>Can I manage multiple masters?</h3>
-                    <p>Yes. ELSA supports multi-master scheduling and operational management.</p>
+                    <h3>What happens when the demo ends?</h3>
+                    <p>Choose a plan and we switch your account over. You can keep your settings, masters and services, or start with a clean salon.</p>
                 </div>
-                
+
+                <div class="faq-item">
+                    <h3>Is ELSA cloud-based?</h3>
+                    <p>Yes. ELSA works in the browser on a computer, tablet or phone. There is nothing to install.</p>
+                </div>
+
+                <div class="faq-item">
+                    <h3>Can my masters use it?</h3>
+                    <p>Yes. Each master gets their own login and sees their own schedule and figures. Owners and administrators see the whole salon.</p>
+                </div>
+
                 <div class="faq-item">
                     <h3>Is ELSA suitable for salon networks?</h3>
-                    <p>Yes. ELSA Beauty Edition supports both individual salons and multi-location businesses.</p>
+                    <p>Yes. One account can hold several branches, each with its own calendar, team and invoice series, and the owner sees reports for every branch side by side.</p>
                 </div>
-                
+
+                <div class="faq-item">
+                    <h3>Does ELSA handle invoices and VAT?</h3>
+                    <p>Yes. Invoices are numbered correlatively in each branch's own series with the VAT split out, and refunds are issued as credit notes linked to the original invoice.</p>
+                </div>
+
+                <div class="faq-item">
+                    <h3>Is the AI assistant included in every plan?</h3>
+                    <p>Yes. The AI assistant is part of every plan, including the free demo.</p>
+                </div>
+
+                <div class="faq-item">
+                    <h3>Is my data safe?</h3>
+                    <p>Each salon's data is kept separate from every other salon, connections are encrypted, and the database is backed up every day.</p>
+                </div>
+
                 <div class="faq-item">
                     <h3>Do I need technical knowledge?</h3>
-                    <p>No. ELSA is designed for daily business operations and is easy to use without technical setup.</p>
+                    <p>No. Add your masters and services, and you can start booking the same day.</p>
                 </div>
-                
+
                 <div class="faq-item">
-                    <h3>Is AI included in every plan?</h3>
-                    <p>AI features are available in selected plans.</p>
-                </div>
-                
-                <div class="faq-item">
-                    <h3>Can I switch from my current system to ELSA easily?</h3>
-                    <p>Yes. ELSA is designed for a smooth transition from spreadsheets, paper calendars, or other salon management tools, so you can start using it without disrupting your daily operations.</p>
+                    <h3>Can I move from my current system?</h3>
+                    <p>Yes. Masters, services and clients can be entered in a few minutes. If you have a long client list in another system or a spreadsheet, send it to us and we will help bring it over.</p>
                 </div>
             </div>
         </div>
     </section>
-    
+
     <section class="cta-section">
         <div class="container">
             <div class="cta-content">
                 <h2>Ready to simplify your salon operations?</h2>
-                <p class="cta-description">Join beauty businesses that use ELSA to manage appointments, finances, and daily operations in one centralized system.</p>
+                <p class="cta-description">Bring appointments, payments and reports together in one place. Try ELSA free for 14 days.</p>
                 <div class="cta-buttons">
                     <button class="btn btn-primary-cta" onclick="openDemoModal()">Get Free Demo</button>
                 </div>
             </div>
         </div>
     </section>
-    
-    <section class="contact-info" id="contact-info">
-        <div class="contact-info-content">
-            <h3>Contact Us</h3>
-            <div class="contact-info-grid">
-                <div class="contact-item">
-                    <p>📧 Email</p>
-                    <a href="mailto:info@elsaerp.com">info@elsaerp.com</a>
-                    <span class="contact-note">We usually reply within 24 hours</span>
-                </div>
-                <div class="contact-item">
-                    <p>🌍 Website</p>
-                    <a href="https://elsaerp.com" target="_blank">elsaerp.com</a>
-                </div>
-                <div class="contact-item">
-                    <p>💬 Response Time</p>
-                    <span class="contact-note">We usually reply within 24 hours</span>
-                </div>
+
+    <section class="contact" id="contact">
+        <div class="container contact-grid">
+            <div class="contact-intro">
+                <h2>Contact Us</h2>
+                <p>Questions about ELSA, a quote for your salon network, or ready to move from the demo to a paid plan? Write to us and we will reply within 24 hours on working days.</p>
+                <dl class="contact-details">
+                    <dt>Email</dt>
+                    <dd><a href="mailto:info@elsaerp.com">info@elsaerp.com</a></dd>
+                    <dt>Website</dt>
+                    <dd><a href="https://elsaerp.com">elsaerp.com</a></dd>
+                </dl>
             </div>
+
+            <form id="contactForm" class="contact-form" novalidate>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="c-name">Name</label>
+                        <input id="c-name" name="name" type="text" autocomplete="name" required maxlength="100">
+                    </div>
+                    <div class="form-group">
+                        <label for="c-email">Email</label>
+                        <input id="c-email" name="email" type="email" autocomplete="email" required maxlength="254">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="c-phone">Phone <span class="optional">(optional)</span></label>
+                        <input id="c-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="+34 600 000 000">
+                    </div>
+                    <div class="form-group">
+                        <label for="c-company">Salon or company <span class="optional">(optional)</span></label>
+                        <input id="c-company" name="company" type="text" autocomplete="organization" maxlength="120">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="c-topic">What is it about?</label>
+                        <select id="c-topic" name="topic">
+                            <option value="question">A question about ELSA</option>
+                            <option value="upgrade">Switch to a paid plan</option>
+                            <option value="enterprise">Enterprise plan / salon network</option>
+                            <option value="demo">Extend my demo</option>
+                            <option value="other">Something else</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="c-plan-group" hidden>
+                        <label for="c-plan">Plan</label>
+                        <select id="c-plan" name="plan">
+                            <option value="standard">Standard</option>
+                            <option value="pro">Pro</option>
+                            <option value="enterprise">Enterprise</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="c-message">Message</label>
+                    <textarea id="c-message" name="message" rows="5" required maxlength="3000" placeholder="How many salons and masters do you have? What would you like ELSA to do for you?"></textarea>
+                </div>
+                <!-- people never see this field; bots fill it in -->
+                <div class="hp" aria-hidden="true">
+                    <label for="c-website">Website</label>
+                    <input id="c-website" name="website" type="text" tabindex="-1" autocomplete="off">
+                </div>
+                <div id="contactMessage" class="form-message" role="status" hidden></div>
+                <button type="submit" class="btn contact-submit" id="contactSubmit">Send message</button>
+            </form>
         </div>
     </section>
-    
+
     <footer>
         <div class="container">
             <p>&copy; 2026 ELSA Beauty ERP. All rights reserved.</p>
@@ -1507,16 +1655,16 @@
     <!-- ===== DEMO REGISTRATION MODAL ===== -->
     <div id="demoModal" class="demo-modal-overlay">
         <div class="demo-modal-content">
-            <button class="demo-modal-close" onclick="closeDemoModal()">✕</button>
+            <button class="demo-modal-close" onclick="closeDemoModal()" aria-label="Close">✕</button>
             
             <div class="demo-modal-header">
-                <h2>🎉 Get Free Demo Access</h2>
-                <p>2 weeks free • Full access • No credit card required</p>
+                <h2>Get Free Demo Access</h2>
+                <p>14 days free · Full access · No credit card</p>
             </div>
             
             <form id="demoForm" class="demo-form">
                 <div class="form-group">
-                    <label>Email *</label>
+                    <label>Email</label>
                     <input
                         type="email"
                         name="email"
@@ -1527,11 +1675,11 @@
                 </div>
                 
                 <div class="form-group">
-                    <label>Full Name *</label>
+                    <label>Name</label>
                     <input
                         type="text"
                         name="name"
-                        placeholder="John Doe"
+                        placeholder="Your name"
                         required
                         disabled
                     />
@@ -1542,7 +1690,7 @@
                     <input
                         type="tel"
                         name="phone"
-                        placeholder="+1 (555) 000-0000"
+                        placeholder="+34 600 000 000"
                         disabled
                     />
                 </div>
@@ -1559,12 +1707,14 @@
                 </button>
                 
                 <p class="demo-form-note">
-                    📧 We'll send your login credentials to your email
+                    We will email you the login details for your own demo salon.
                 </p>
             </form>
         </div>
     </div>
     <script>
+        const API_BASE = 'https://app.elsaerp.com/api';
+
         // ===== PRICING TOGGLE =====
         const toggleBtns = document.querySelectorAll('.toggle-btn');
         const priceValues = document.querySelectorAll('.price-value');
@@ -1578,8 +1728,8 @@
                 const period = btn.dataset.period;
                 const isYearly = period === 'yearly';
                 
-                priceValues[0].textContent = isYearly ? 200 : 20;
-                priceValues[1].textContent = isYearly ? 500 : 50;
+                priceValues.forEach(v => { v.textContent = isYearly ? v.dataset.year : v.dataset.month; });
+                toggleBtns.forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
                 
                 periodTexts.forEach(text => {
                     text.textContent = isYearly ? 'year' : 'month';
@@ -1624,10 +1774,10 @@
             };
             
             submitBtn.disabled = true;
-            submitBtn.textContent = '⏳ Registering...';
+            submitBtn.textContent = 'Creating your demo...';
             demoMessage.style.display = 'none';
             try {
-             const response = await fetch('https://app.elsaerp.com/api/demo-register', {
+             const response = await fetch(API_BASE + '/demo-register', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -1637,7 +1787,7 @@
                 const data = await response.json();
                 if (data.success) {
                     demoMessage.className = 'form-message success';
-                    demoMessage.textContent = '✅ ' + data.message;
+                    demoMessage.textContent = data.message;
                     demoMessage.style.display = 'block';
                     demoForm.reset();
                     setTimeout(() => {
@@ -1645,17 +1795,113 @@
                     }, 3000);
                 } else {
                     demoMessage.className = 'form-message error';
-                    demoMessage.textContent = '❌ ' + (data.message || 'Registration failed');
+                    demoMessage.textContent = data.message || 'Registration failed';
                     demoMessage.style.display = 'block';
                 }
             } catch (error) {
                 console.error('Error:', error);
                 demoMessage.className = 'form-message error';
-                demoMessage.textContent = '❌ Network error. Please try again later.';
+                demoMessage.textContent = 'Network error. Please try again later.';
                 demoMessage.style.display = 'block';
             } finally {
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'Get Demo Access';
+            }
+        });
+
+        // ===== CONTACT FORM =====
+        const contactForm = document.getElementById('contactForm');
+        const contactMessage = document.getElementById('contactMessage');
+        const contactSubmit = document.getElementById('contactSubmit');
+        const topicSelect = document.getElementById('c-topic');
+        const planGroup = document.getElementById('c-plan-group');
+        const planSelect = document.getElementById('c-plan');
+
+        function syncPlan() {
+            planGroup.hidden = !['upgrade', 'enterprise'].includes(topicSelect.value);
+            if (topicSelect.value === 'enterprise') planSelect.value = 'enterprise';
+        }
+        topicSelect.addEventListener('change', syncPlan);
+
+        /** Open the contact block with a topic (and plan) chosen, e.g. from a pricing card. */
+        function openContact(topic, plan, email) {
+            if (topic) topicSelect.value = topic;
+            if (plan) planSelect.value = plan;
+            if (email) document.getElementById('c-email').value = email;
+            syncPlan();
+            contactForm.classList.remove('is-sent');
+            contactMessage.hidden = true;
+            const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            document.getElementById('contact').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+            contactForm.classList.remove('is-highlight');
+            void contactForm.offsetWidth;
+            contactForm.classList.add('is-highlight');
+            setTimeout(() => document.getElementById('c-name').focus({ preventScroll: true }), reduce ? 0 : 500);
+        }
+
+        // Links like https://elsaerp.com/?topic=upgrade&plan=pro&email=...#contact (from the demo email)
+        (function prefillFromUrl() {
+            const q = new URLSearchParams(location.search);
+            if (!q.get('topic')) return;
+            const email = q.get('email');
+            if (email) document.getElementById('c-email').value = email;
+            topicSelect.value = q.get('topic');
+            if (!topicSelect.value) topicSelect.value = 'question';
+            if (q.get('plan')) planSelect.value = q.get('plan');
+            syncPlan();
+            if (q.get('topic') === 'upgrade') {
+                document.getElementById('c-message').value = 'I would like to switch my demo to the ' + (planSelect.options[planSelect.selectedIndex]?.text || 'Pro') + ' plan.';
+            }
+            window.addEventListener('load', () => openContact(null, null, email));
+        })();
+
+        contactForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fields = ['c-name', 'c-email', 'c-message'].map((id) => document.getElementById(id));
+            let firstBad = null;
+            fields.forEach((f) => {
+                const bad = !f.checkValidity() || f.value.trim().length < (f.id === 'c-message' ? 5 : 2);
+                f.classList.toggle('is-invalid', bad);
+                f.setAttribute('aria-invalid', bad ? 'true' : 'false');
+                if (bad && !firstBad) firstBad = f;
+            });
+            if (firstBad) {
+                contactMessage.className = 'form-message error';
+                contactMessage.textContent = 'Please fill in your name, a valid email and a short message.';
+                contactMessage.hidden = false;
+                contactMessage.style.display = 'block';
+                firstBad.focus();
+                return;
+            }
+            const body = Object.fromEntries(new FormData(contactForm).entries());
+            if (planGroup.hidden) delete body.plan;
+            contactSubmit.disabled = true;
+            contactSubmit.textContent = 'Sending...';
+            contactMessage.hidden = true;
+            try {
+                const res = await fetch(API_BASE + '/contact', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                });
+                const data = await res.json().catch(() => ({}));
+                contactMessage.className = 'form-message ' + (data.success ? 'success' : 'error');
+                contactMessage.textContent = data.message || (data.success ? 'Thank you!' : 'Your message could not be sent. Please write to info@elsaerp.com.');
+                contactMessage.hidden = false;
+                contactMessage.style.display = 'block';
+                if (data.success) {
+                    contactForm.reset();
+                    syncPlan();
+                    contactForm.classList.add('is-sent');
+                }
+            } catch (err) {
+                contactMessage.className = 'form-message error';
+                contactMessage.textContent = 'Network error. Please write to info@elsaerp.com.';
+                contactMessage.hidden = false;
+                contactMessage.style.display = 'block';
+            } finally {
+                contactSubmit.disabled = false;
+                contactSubmit.textContent = 'Send message';
             }
         });
     </script>

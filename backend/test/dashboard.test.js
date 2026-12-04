@@ -45,6 +45,7 @@ before(async () => {
   });
   S = `"${created.tenant.schema_name}"`;
   owner = await login("dash-owner@test.com", "ownerpassword1");
+  ids.ownerUser = created.owner.id;
   const m = await api("POST", "/api/users", { body: { email: "dash-master@test.com", password: "password123", role: "master", tenant_ids: [created.tenant.id] } });
   master = await login("dash-master@test.com", "password123");
 
@@ -146,4 +147,16 @@ test("monthly goal is spread over working days", () => {
   assert.equal(periodGoal({ from: "2026-11-02", to: "2026-11-08" }, settings), 624);
   assert.equal(periodGoal({ from: "2026-11-01", to: "2026-11-30" }, settings), 2600);
   assert.equal(periodGoal({ from: "2026-11-01", to: "2026-11-30" }, { ...settings, revenue_goal_month: null }), null);
+});
+
+test("the plan's master limit is enforced (Standard: 5 active masters)", async () => {
+  for (const n of ["C", "D", "E"]) {
+    await db.query(`INSERT INTO ${S}.masters (name, commission, user_id) VALUES ($1, 30, $2)`, [n, ids.ownerUser]);
+  }
+  const r = await api("POST", "/api/masters", { body: { name: "Sixth", commission: 30, userId: ids.ownerUser } });
+  assert.equal(r.status, 403, JSON.stringify(r.data));
+  assert.match(r.data.message, /5 active masters/);
+  await db.query(`UPDATE ${S}.masters SET is_active = false WHERE name = 'E'`);
+  const ok = await api("POST", "/api/masters", { body: { name: "Sixth", commission: 30, userId: ids.ownerUser } });
+  assert.equal(ok.status, 201, JSON.stringify(ok.data));
 });
