@@ -160,3 +160,16 @@ test("the plan's master limit is enforced (Standard: 5 active masters)", async (
   const ok = await api("POST", "/api/masters", { body: { name: "Sixth", commission: 30, userId: ids.ownerUser } });
   assert.equal(ok.status, 201, JSON.stringify(ok.data));
 });
+
+test("AI is not part of Standard: the AI endpoints answer 403", async () => {
+  await db.query(`UPDATE public.accounts SET plan_id = (SELECT id FROM public.plans WHERE code = 'standard')
+                   WHERE id = (SELECT account_id FROM public.users WHERE email = 'dash-owner@test.com')`);
+  require("../services/featureCache").invalidateAccountFeatures?.(
+    (await db.query(`SELECT account_id FROM public.users WHERE email = 'dash-owner@test.com'`)).rows[0].account_id
+  );
+  const r = await api("POST", "/api/reports/ai-summary", { body: WEEK });
+  assert.equal(r.status, 403, JSON.stringify(r.data));
+  assert.equal(r.data.feature, "ai_basic");
+  const me = await api("GET", "/api/auth/me");
+  if (me.status === 200 && Array.isArray(me.data.features)) assert.ok(!me.data.features.includes("ai_basic"));
+});

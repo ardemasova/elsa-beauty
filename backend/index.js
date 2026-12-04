@@ -76,7 +76,14 @@ app.use(express.urlencoded({ extended: true, limit: "200kb" }));
 
 // Uploaded photos (static files). Missing files return 404 without reaching the API.
 const uploadsPath = path.join(__dirname, "uploads");
-fs.mkdirSync(uploadsPath, { recursive: true });
+try {
+  fs.mkdirSync(uploadsPath, { recursive: true });
+  fs.accessSync(uploadsPath, fs.constants.W_OK);
+} catch (err) {
+  // The app still starts; only photo uploads fail, with a clear message.
+  console.error(`Photos folder ${uploadsPath} is not writable (${err.code}). Photo uploads will fail.` +
+    " On the server run: sudo chown -R 1000:1000 backend/uploads");
+}
 app.use("/uploads", express.static(uploadsPath, { fallthrough: false, dotfiles: "deny", index: false }));
 
 // API responses must never be cached by browsers or proxies (they carry private data).

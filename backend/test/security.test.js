@@ -303,6 +303,17 @@ test("uploads need login, accept only real images, and stay within the branch", 
   const img = await fetch(`${base}${photo_url}`);
   assert.equal(img.status, 200);
   assert.equal(img.headers.get("x-content-type-options"), "nosniff");
+  // services (uuid) and products (numeric id) have photos too
+  const upTo = (entity, id) =>
+    fetch(`${base}/api/uploads/${entity}/${id}/photo`, { method: "POST", headers: { Authorization: `Bearer ${adminToken}` }, body: form(png, "p.png") });
+  const svc = (await db.query(`SELECT id FROM salon_demo.services LIMIT 1`)).rows[0].id;
+  const svcUp = await upTo("services", svc);
+  assert.equal(svcUp.status, 200);
+  assert.equal((await db.query(`SELECT photo_url FROM salon_demo.services WHERE id = $1`, [svc])).rows[0].photo_url, (await svcUp.json()).photo_url);
+  const item = (await db.query(`INSERT INTO salon_demo.items (name, price, cost, unit, stock_qty) VALUES ('Shampoo', 10, 4, 'pcs', 5) RETURNING id`)).rows[0].id;
+  assert.equal((await upTo("items", item)).status, 200);
+  assert.equal((await upTo("items", "abc")).status, 400);
+  assert.equal((await upTo("expenses", item)).status, 400);
 });
 
 // --- Demo sign-up ---------------------------------------------------------------

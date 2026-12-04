@@ -2,7 +2,8 @@
  * POST /api/uploads/:entity/:id/photo   (multipart field "photo")
  *
  * - login + branch access required
- * - admins: any master/client of the branch; masters: only their own photo
+ * - entities: masters, clients, services, items (products)
+ * - admins: any record of the branch; masters: only their own master photo
  * - images only (JPEG/PNG/WebP, checked by file signature), max 5 MB
  * - the record must exist in the caller's branch
  */
@@ -17,7 +18,16 @@ const { resolveTenantSchema } = require("../utils/tenant");
 
 const router = express.Router();
 
-const ENTITIES = new Set(["masters", "clients"]);
+// entity -> how its id looks (items use a numeric id)
+const ID_RE = { masters: "uuid", clients: "uuid", services: "uuid", items: "int" };
+const ENTITIES = new Set(Object.keys(ID_RE));
+// File-system errors that mean the photos folder is not usable on the server.
+const STORAGE_ERRORS = {
+  EACCES: "The server cannot save photos: no permission to write to the photos folder. Please tell your administrator.",
+  EPERM: "The server cannot save photos: no permission to write to the photos folder. Please tell your administrator.",
+  EROFS: "The server cannot save photos: the photos folder is read-only. Please tell your administrator.",
+  ENOSPC: "The server cannot save photos: the disk is full. Please tell your administrator.",
+};
 const MAX_BYTES = 5 * 1024 * 1024;
 const UPLOADS_ROOT = path.join(__dirname, "..", "uploads");
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -44,7 +54,8 @@ router.post("/:entity/:id/photo", authenticateToken, (req, res, next) => {
 }, async (req, res, next) => {
   const { entity, id } = req.params;
   if (!ENTITIES.has(entity)) return res.status(400).json({ message: "Unsupported entity" });
-  if (!UUID_RE.test(id)) return res.status(400).json({ message: "Invalid id" });
+  const idOk = ID_RE[entity] === "int" ? /^\d{1,18}$/.test(id) : UUID_RE.test(id);
+  if (!idOk) return res.status(400).json({ message: "Invalid id" });
   if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
   const ext = detectImage(req.file.buffer);
@@ -74,6 +85,10 @@ router.post("/:entity/:id/photo", authenticateToken, (req, res, next) => {
 
     res.json({ photo_url });
   } catch (err) {
+    if (STORAGE_ERRORS[err.code]) {
+      console.error(`PHOTO UPLOAD: ${err.code} writing to ${UPLOADS_ROOT} - fix with: sudo chown -R 1000:1000 backend/uploads`);
+      return res.status(500).json({ message: STORAGE_ERRORS[err.code] });
+    }
     next(err);
   }
 });
