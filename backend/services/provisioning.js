@@ -20,7 +20,7 @@ const CLONE_FILTERS = {
   // Old rows may use payment methods the app no longer accepts; they are skipped.
   payments: `WHERE x.method IN ('Card', 'Cash')
                AND x.partner_id IN (SELECT id FROM $FROM.clients)
-               AND (x.item_id IS NULL OR x.item_id IN (SELECT id FROM $FROM.items))
+               AND (x.item_id IS NULL OR x.item_id IN (SELECT id FROM $TO.items))
                AND (x.expense_id IS NULL OR x.expense_id IN (SELECT id FROM $FROM.expenses))
                AND (x.appointment_id IS NULL OR x.appointment_id IN (
                      SELECT a.id FROM $FROM.appointments a
@@ -32,13 +32,17 @@ const CLONE_FILTERS = {
                      SELECT o.id FROM $FROM.payments o
                       WHERE o.method IN ('Card', 'Cash')
                         AND o.partner_id IN (SELECT id FROM $FROM.clients)
-                        AND (o.item_id IS NULL OR o.item_id IN (SELECT id FROM $FROM.items))
+                        AND (o.item_id IS NULL OR o.item_id IN (SELECT id FROM $TO.items))
                         AND (o.appointment_id IS NULL OR o.appointment_id IN (
                               SELECT a.id FROM $FROM.appointments a
                                WHERE a.master_id IN (SELECT id FROM $FROM.masters)
                                  AND a.service_id IN (SELECT id FROM $FROM.services)
                                  AND (a.client_id IS NULL OR a.client_id IN (SELECT id FROM $FROM.clients))))))`,
 };
+
+// A demo runs this many days; it is deleted DEMO_GRACE_DAYS after that.
+const DEMO_DAYS = 14;
+const DEMO_GRACE_DAYS = 30;
 
 // Spain: general 21%, reduced 10%, super-reduced 4%.
 const DEFAULT_VAT_RATES = [
@@ -76,7 +80,9 @@ async function cloneData(client, fromSchema, toSchema, ownerUserId, tables = CLO
     const cols = rows.map((r) => quoteIdent(r.column_name)).join(", ");
     // Old data may reference deleted rows; such rows are not copied (the
     // copy has enforced foreign keys).
-    const where = (CLONE_FILTERS[table] || "").replaceAll("$FROM", from);
+    // Payments refer to the products that were actually copied ($TO), so a
+    // copy without products also leaves out the product sales.
+    const where = (CLONE_FILTERS[table] || "").replaceAll("$FROM", from).replaceAll("$TO", to);
     await client.query(`INSERT INTO ${to}.${table} (${cols}) SELECT ${cols} FROM ${from}.${table} x ${where}`);
   }
   // Demo masters belonged to logins of the template; point them at the new
@@ -84,7 +90,7 @@ async function cloneData(client, fromSchema, toSchema, ownerUserId, tables = CLO
   if (ownerUserId) {
     await client.query(`UPDATE ${to}.masters SET user_id = $1`, [ownerUserId]);
   }
-  for (const table of ["items", "expenses"]) {
+  for (const table of ["items", "expenses"].filter((t) => tables.includes(t))) {
     await client.query(
       `SELECT setval(pg_get_serial_sequence('${to}.${table}', 'id'), COALESCE((SELECT max(id) FROM ${to}.${table}), 0) + 1, false)`
     );
@@ -170,7 +176,7 @@ async function seedDefaults(client, schema, branchName, prefix) {
  * @param {string} [opts.cloneFrom]  template schema to copy data from (demo sign-ups)
  * @param {string} [opts.ownerUserId]
  */
-async function createTenant({ accountId, name, cloneFrom, ownerUserId }) {
+async function createTenant({ accountId, name, cloneFrom, ownerUserId, demoOwner }) {
   const branchName = String(name || "").trim();
   if (!branchName) throw new ProvisioningError("Branch name is required");
   if (cloneFrom) await assertTemplate(cloneFrom);
@@ -190,8 +196,19 @@ async function createTenant({ accountId, name, cloneFrom, ownerUserId }) {
 
       const prefix = await uniquePrefix(client, accountId, branchName, schema);
       if (cloneFrom) {
-        await cloneData(client, cloneFrom, schema, ownerUserId);
+        // A demo gets the sample salon without its products, and its own
+        // company details: the owner's email and phone, nothing else.
+        const tables = demoOwner ? CLONE_TABLES.filter((t) => t !== "items") : CLONE_TABLES;
+        await cloneData(client, cloneFrom, schema, ownerUserId, tables);
         await client.query(`UPDATE ${quoteIdent(schema)}.settings SET invoice_prefix = $1`, [prefix]);
+        if (demoOwner) {
+          await client.query(
+            `UPDATE ${quoteIdent(schema)}.settings
+                SET name = $1, email = $2, phone = $3, address = NULL, vat_number = NULL,
+                    bank_name = NULL, bank_account = NULL, bank_code = NULL, website = NULL`,
+            [branchName, demoOwner.email, demoOwner.phone ? String(demoOwner.phone).slice(0, 20) : null]
+          );
+        }
         await renumberDocuments(client, schema);
       } else await seedDefaults(client, schema, branchName, prefix);
 
@@ -320,8 +337,9 @@ async function createAccount({ accountName, planCode = "standard", ownerEmail, o
     if (exists.rows.length) throw new ProvisioningError("This email is already registered", 409);
 
     const acc = await client.query(
-      `INSERT INTO public.accounts (name, plan_id, is_demo) VALUES ($1, $2, $3) RETURNING *`,
-      [accountName || branchName || email, plan.rows[0].id, isDemo]
+      `INSERT INTO public.accounts (name, plan_id, is_demo, demo_expires_at)
+       VALUES ($1, $2, $3, CASE WHEN $3 THEN now() + make_interval(days => $4) END) RETURNING *`,
+      [accountName || branchName || email, plan.rows[0].id, isDemo, DEMO_DAYS]
     );
     const usr = await client.query(
       `INSERT INTO public.users (email, password_hash, role, account_id, name, phone)
@@ -339,6 +357,7 @@ async function createAccount({ accountName, planCode = "standard", ownerEmail, o
       name: branchName || accountName || "Main",
       cloneFrom,
       ownerUserId: owner.id,
+      demoOwner: isDemo ? { email, phone: ownerPhone } : null,
     });
   } catch (err) {
     // No branch -> the account is useless; remove it so the email can be reused.
@@ -351,6 +370,8 @@ async function createAccount({ accountName, planCode = "standard", ownerEmail, o
 }
 
 module.exports = {
+  DEMO_DAYS,
+  DEMO_GRACE_DAYS,
   cloneData,
   usedPrefixes,
   renumberDocuments,

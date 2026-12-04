@@ -356,6 +356,57 @@ test("demo sign-up creates a separate account from the frozen template", async (
   assert.equal(dup.status, 409);
 });
 
+test("demo: own details only, no products, 14 days, then blocked, emailed and deleted", async () => {
+  await db.query(`UPDATE salon_demo.settings SET address = 'Calle Real 1', vat_number = 'B123', bank_account = 'ES00'`);
+  await db.query(`INSERT INTO salon_demo.items (name, price, cost, unit, stock_qty) VALUES ('Shampoo', 10, 4, 'pcs', 5)`);
+  execFileSync(process.execPath, [path.join(__dirname, "..", "scripts", "demo-template.js"), "snapshot", "--from", "salon_demo", "--include-sample-data"], { env: process.env, stdio: "pipe" });
+
+  const r = await api("POST", "/api/demo-register", { body: { email: "trial@test.com", name: "Trial", phone: "+34 600 111 222" } });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  const acc = (await db.query(
+    `SELECT a.id, a.demo_expires_at, t.schema_name FROM public.accounts a JOIN public.tenants t ON t.account_id = a.id
+       JOIN public.users u ON u.account_id = a.id WHERE u.email = 'trial@test.com'`
+  )).rows[0];
+  const days = (new Date(acc.demo_expires_at) - Date.now()) / 86400000;
+  assert.ok(days > 13.9 && days <= 14, `demo ends in ${days} days`);
+  const st = (await db.query(`SELECT email, phone, address, vat_number, bank_account FROM "${acc.schema_name}".settings`)).rows[0];
+  assert.deepEqual(st, { email: "trial@test.com", phone: "+34 600 111 222", address: null, vat_number: null, bank_account: null });
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM "${acc.schema_name}".items`)).rows[0].n, 0);
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM "${acc.schema_name}".payments WHERE item_id IS NOT NULL`)).rows[0].n, 0);
+
+  // log in, then let the demo end
+  await db.query(`UPDATE public.users SET password_hash = (SELECT password_hash FROM public.users WHERE email = 'admin@demo.com') WHERE email = 'trial@test.com'`);
+  const login = await api("POST", "/api/auth/login", { body: { email: "trial@test.com", password: "password123" } });
+  assert.equal(login.status, 200);
+  const tok = login.data.token;
+  assert.equal(login.data.account.demoExpired, false);
+  assert.equal((await api("GET", "/api/clients", { token: tok })).status, 200);
+
+  await db.query(`UPDATE public.accounts SET demo_expires_at = now() - interval '1 day' WHERE id = $1`, [acc.id]);
+  const blocked = await api("GET", "/api/clients", { token: tok });
+  assert.equal(blocked.status, 402);
+  assert.equal(blocked.data.code, "DEMO_EXPIRED");
+  const me = await api("GET", "/api/auth/me", { token: tok });
+  assert.equal(me.status, 200);
+  assert.equal(me.data.account.demoExpired, true);
+
+  const run = (...a) => execFileSync(process.execPath, [path.join(__dirname, "..", "scripts", "demo-accounts.js"), ...a], { env: { ...process.env, MAIL_TRANSPORT: "json" }, stdio: "pipe" }).toString();
+  assert.match(run("cleanup"), /emailed trial@test.com: demo ended/);
+  assert.doesNotMatch(run("cleanup"), /trial@test.com/); // only once
+
+  // extend brings it back
+  assert.match(run("extend", "--email", "trial@test.com", "--days", "7"), /extended/);
+  assert.equal((await api("GET", "/api/clients", { token: tok })).status, 200);
+
+  // ended 31 days ago -> deleted; a paying account is never touched
+  await db.query(`UPDATE public.accounts SET demo_expires_at = now() - interval '31 days' WHERE id = $1`, [acc.id]);
+  assert.match(run("cleanup"), /deleted trial@test.com/);
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM public.accounts WHERE id = $1`, [acc.id])).rows[0].n, 0);
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM information_schema.schemata WHERE schema_name = $1`, [acc.schema_name])).rows[0].n, 0);
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM public.users WHERE email = 'trial@test.com'`)).rows[0].n, 0);
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM public.tenants WHERE schema_name = 'salon_demo'`)).rows[0].n, 1);
+});
+
 // --- Findings of the independent review -----------------------------------------
 
 test("legacy data: case-duplicate emails and orphaned payments did not block the migration", async () => {

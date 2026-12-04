@@ -7,6 +7,8 @@
  *   npm run demo-data -- --schema salon_demo --from 2026-01-01 --until 2026-12-31
  *
  * What it does (Europe/Madrid time):
+ *  - Clients: about 120 per master (up to 1500), a loyal core and a long tail.
+ *    --spread-clients also shares existing visits out over that client list.
  *  - Appointments Mon-Sat 10:00-19:00 for every active master on days where
  *    the master has no appointments yet. Past ones are completed (about 7%
  *    cancelled), future ones planned.
@@ -39,6 +41,27 @@ function rng(seed) {
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Who comes to a visit on `day`: a loyal tenth of the clients brings about a
+ * third of the visits; a quarter of the clients stop coming at some point in
+ * the year (so the dashboard has people "not seen for 60+ days").
+ */
+function clientPicker(customers) {
+  const n = customers.length;
+  const loyal = Math.max(1, Math.round(n * 0.1));
+  const leaves = customers.map((c, i) => {
+    const r = keyed(`leave|${c.id}`);
+    return i >= loyal && r() < 0.25 ? `2026-${String(1 + Math.floor(r() * 11)).padStart(2, "0")}-15` : null;
+  });
+  return (day, r) => {
+    for (let k = 0; k < 6; k++) {
+      const i = r() < 0.33 ? Math.floor(r() * loyal) : Math.floor(r() * n);
+      if (!leaves[i] || day.slice(5) < leaves[i].slice(5)) return customers[i].id;
+    }
+    return customers[Math.floor(r() * loyal)].id;
   };
 }
 
@@ -104,12 +127,40 @@ const LAST = ["García", "Martínez", "López", "Sánchez", "Pérez", "Gómez", 
     if (!masters.length || !services.length) throw new Error("The branch needs at least one active master and one priced service");
 
     let customers = (await client.query(`SELECT id FROM ${S}.clients WHERE type = 'customer' ORDER BY id`)).rows;
-    while (customers.length < 40) {
+    // A salon sees many people a year: about 120 clients per master, most
+    // of them coming a few times and a loyal core coming often.
+    const wantClients = Math.min(1500, Math.max(40, masters.length * 120));
+    while (customers.length < wantClients) {
       const name = `${pick(FIRST)} ${pick(LAST)}`;
       const phone = `6${String(Math.floor(rand() * 1e8)).padStart(8, "0")}`;
       const r = await client.query(`INSERT INTO ${S}.clients (name, phone, type) VALUES ($1, $2, 'customer') RETURNING id`, [name, phone]);
       customers.push(r.rows[0]);
       stats.clients++;
+    }
+
+    // --spread-clients: data made earlier with only a few clients is shared out
+    // over the whole client list (same skew as new visits), and each visit's
+    // payments follow their visit's client.
+    const pickClient = clientPicker(customers);
+    if (process.argv.includes("--spread-clients")) {
+      const visits = (await client.query(
+        `SELECT id, to_char(start_time AT TIME ZONE $1, 'YYYY-MM-DD') AS day FROM ${S}.appointments
+          WHERE client_id IS NOT NULL ORDER BY start_time, id`,
+        [TZ]
+      )).rows;
+      const newClient = visits.map((v) => pickClient(v.day, keyed(`spread|${v.id}`)));
+      const r1 = await client.query(
+        `UPDATE ${S}.appointments a SET client_id = x.c
+           FROM unnest($1::uuid[], $2::uuid[]) AS x(id, c) WHERE a.id = x.id`,
+        [visits.map((v) => v.id), newClient]
+      );
+      const ids = customers;
+      const r2 = await client.query(
+        `UPDATE ${S}.payments p SET partner_id = a.client_id
+           FROM ${S}.appointments a
+          WHERE p.appointment_id = a.id AND p.type = 'incoming' AND p.partner_id IS DISTINCT FROM a.client_id`
+      );
+      console.log(`   spread ${r1.rowCount} visits over ${ids.length} clients (${r2.rowCount} payments follow)`);
     }
 
     // ---- appointments ------------------------------------------------------
@@ -143,7 +194,7 @@ const LAST = ["García", "Martínez", "López", "Sánchez", "Pérez", "Gómez", 
                  FROM (SELECT ($5::timestamp AT TIME ZONE '${TZ}') AS s) x
                ON CONFLICT DO NOTHING
                RETURNING id`,
-              [m.id, customers[Math.floor(r() * customers.length)].id, svc.id, dur, start, r() < 0.07]
+              [m.id, pickClient(day, r), svc.id, dur, start, r() < 0.07]
             );
             stats.appointments += ins.rowCount;
           }

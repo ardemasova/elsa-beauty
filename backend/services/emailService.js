@@ -184,4 +184,43 @@ async function sendContactRequest(req) {
   });
 }
 
-module.exports = { sendDemoAccessEmail, sendContactRequest, TOPICS, upgradeUrl };
+// ---------------------------------------------------------------------------
+const longDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' });
+
+/** The 14 days are over: data kept until deleteOn, upgrade keeps everything. */
+async function sendDemoEndedEmail(user, deleteOn) {
+  const body = `
+    <h1 style="margin:0 0 12px;font-size:22px;color:${TEAL};">Your demo has ended</h1>
+    <p style="margin:0 0 16px;">Hi ${escapeHtml(user.name || '')},</p>
+    <p style="margin:0 0 16px;">Your 14-day ELSA ERP demo is over. Your demo salon and everything you entered are kept until <strong>${longDate(deleteOn)}</strong>.</p>
+    <p style="margin:0 0 20px;">Choose a plan and we will switch your account over, keeping your settings, masters and services. Need a few more days to decide? Ask us to extend the demo.</p>
+    <p style="margin:0 0 12px;">${button(upgradeUrl(user.email), 'Upgrade to a paid plan')}</p>
+    <p style="margin:0;"><a href="${SITE_URL}/?topic=demo&email=${encodeURIComponent(user.email)}#contact" style="color:${TEAL_2};">Ask for a longer demo</a></p>`;
+  await transporter.sendMail({
+    from: FROM(),
+    to: user.email,
+    replyTo: INFO_EMAIL,
+    subject: 'Your ELSA ERP demo has ended',
+    html: layout({ title: 'Your demo has ended', preheader: `Your data is kept until ${longDate(deleteOn)}`, body }),
+    text: `Your 14-day ELSA ERP demo is over. Your demo salon is kept until ${longDate(deleteOn)}.\nUpgrade: ${upgradeUrl(user.email)}\nQuestions: ${INFO_EMAIL}`,
+  });
+}
+
+/** A few days before the demo salon is deleted. */
+async function sendDemoDeletionReminder(user, deleteOn) {
+  const body = `
+    <h1 style="margin:0 0 12px;font-size:22px;color:${TEAL};">Your demo salon will be deleted on ${longDate(deleteOn)}</h1>
+    <p style="margin:0 0 16px;">Hi ${escapeHtml(user.name || '')},</p>
+    <p style="margin:0 0 20px;">Your ELSA ERP demo ended a while ago. On ${longDate(deleteOn)} we will delete the demo salon and the login that goes with it. If you would like to keep working with ELSA, upgrade before then and nothing is lost.</p>
+    <p style="margin:0;">${button(upgradeUrl(user.email), 'Upgrade to a paid plan')}</p>`;
+  await transporter.sendMail({
+    from: FROM(),
+    to: user.email,
+    replyTo: INFO_EMAIL,
+    subject: `Your ELSA ERP demo will be deleted on ${longDate(deleteOn)}`,
+    html: layout({ title: 'Your demo salon will be deleted', preheader: 'Upgrade to keep your data', body }),
+    text: `Your demo salon will be deleted on ${longDate(deleteOn)}. Upgrade: ${upgradeUrl(user.email)}`,
+  });
+}
+
+module.exports = { sendDemoAccessEmail, sendContactRequest, sendDemoEndedEmail, sendDemoDeletionReminder, TOPICS, upgradeUrl };

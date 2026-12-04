@@ -24,8 +24,15 @@ async function sessionPayload(ctx) {
       role: ctx.role,
       accountRole: ctx.accountRole,
       isOwner: ctx.isOwner,
+      language: ctx.language,
     },
-    account: { id: ctx.accountId, name: ctx.accountName, isDemo: ctx.isDemo },
+    account: {
+      id: ctx.accountId,
+      name: ctx.accountName,
+      isDemo: ctx.isDemo,
+      demoExpiresAt: ctx.demoExpiresAt || null,
+      demoExpired: Boolean(ctx.demoExpired),
+    },
     tenants: tenants.map((t) => ({ id: t.id, name: t.name })),
     currentTenant: ctx.tenant ? { id: ctx.tenant.id, name: ctx.tenant.name } : null,
     features: await loadAccountFeatures(ctx.accountId),
@@ -135,6 +142,18 @@ router.post("/change-password", authenticate(), async (req, res, next) => {
     );
     const ctx = { ...req.auth, tokenVersion: upd[0].token_version, authTime: Math.floor(Date.now() / 1000) };
     res.json({ message: "Password changed", token: tokenFor(ctx) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PUT /api/auth/language  { language: "en" | "es" | "ru" }  - the user's interface language
+router.put("/language", authenticate(), async (req, res, next) => {
+  const language = String(req.body?.language || "");
+  if (!["en", "es", "ru"].includes(language)) return res.status(400).json({ message: "Language must be en, es or ru" });
+  try {
+    await db.query(`UPDATE public.users SET language = $1 WHERE id = $2`, [language, req.auth.userId]);
+    res.json({ language });
   } catch (err) {
     next(err);
   }
