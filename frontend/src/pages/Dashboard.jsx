@@ -10,6 +10,7 @@ import { CustomersPanel, Heatmap, MastersPanel, ServicesDonut, Upcoming } from "
 import { count, euro, pct } from "./dashboard/format";
 import { dayMonth, periodLabel, periodRange, shiftAnchor, withYear } from "./dashboard/period";
 import "./dashboard/dashboard.css";
+import { useT } from "../i18n";
 
 function decodeToken(token) {
   try {
@@ -22,6 +23,7 @@ function decodeToken(token) {
 const sumBy = (rows, k) => rows.reduce((s, r) => s + (r[k] || 0), 0);
 
 export default function Dashboard() {
+  const { t, locale } = useT();
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
   const role = useMemo(() => decodeToken(token)?.role, [token]);
@@ -67,7 +69,7 @@ export default function Dashboard() {
           masters: (masters || []).map((m) => ({ id: m.id, name: m.name, color: m.color })),
         });
       } catch (e) {
-        setError(e.message || "Failed to load filters");
+        setError(t(e.message) || t("Failed to load filters"));
       }
     })();
   }, [token, isAdmin]);
@@ -89,7 +91,7 @@ export default function Dashboard() {
         setData(d);
         setError("");
       })
-      .catch((e) => !stale && setError(e.message || "Failed to load the dashboard"))
+      .catch((e) => !stale && setError(t(e.message) || t("Failed to load the dashboard")))
       .finally(() => !stale && setLoading(false));
     return () => {
       stale = true;
@@ -208,7 +210,7 @@ export default function Dashboard() {
   }, [data, range.days, selDay, selMaster]);
 
   const selMasterObj = data?.masters.find((m) => m.id === selMaster);
-  const scopeLabel = [selDay ? dayMonth(selDay) : period === "day" ? "this day" : `this ${period}`, selMasterObj?.name]
+  const scopeLabel = [selDay ? dayMonth(selDay, locale) : t(`this ${period}`), selMasterObj?.name]
     .filter(Boolean)
     .join(", ");
   const years = useMemo(() => {
@@ -223,20 +225,20 @@ export default function Dashboard() {
       {/* ---- top bar --------------------------------------------------------- */}
       <div className="db-bar db-card">
         <div className="db-bar__nav">
-          <button type="button" className="db-icon-btn" aria-label={`Previous ${period}`} onClick={() => go(-1)}>‹</button>
-          <button type="button" className="db-today" onClick={() => setAnchor(new Date())}>Today</button>
-          <button type="button" className="db-icon-btn" aria-label={`Next ${period}`} onClick={() => go(1)}>›</button>
-          <span className="db-bar__range">{periodLabel(period, anchor)}</span>
+          <button type="button" className="db-icon-btn" aria-label={t("Previous")} onClick={() => go(-1)}>‹</button>
+          <button type="button" className="db-today" onClick={() => setAnchor(new Date())}>{t("Today")}</button>
+          <button type="button" className="db-icon-btn" aria-label={t("Next")} onClick={() => go(1)}>›</button>
+          <span className="db-bar__range">{periodLabel(period, anchor, locale)}</span>
         </div>
         <label className="db-year">
-          Year
+          {t("Year")}
           <select value={anchor.getFullYear()} onChange={(e) => setAnchor((a) => withYear(a, Number(e.target.value)))}>
             {years.map((y) => (
               <option key={y} value={y}>{y}</option>
             ))}
           </select>
         </label>
-        <div className="db-seg" role="group" aria-label="Period">
+        <div className="db-seg" role="group" aria-label={t("Period")}>
           {["day", "week", "month"].map((p) => (
             <button
               key={p}
@@ -248,14 +250,14 @@ export default function Dashboard() {
                 setSelDay(null);
               }}
             >
-              {p[0].toUpperCase() + p.slice(1)}
+              {t(p[0].toUpperCase() + p.slice(1))}
             </button>
           ))}
         </div>
         <div className="db-bar__filters">
-          {isAdmin && <FilterMenu label="Masters" items={lists.masters} selected={fMasters} onChange={setFMasters} />}
-          <FilterMenu label="Customers" items={lists.clients} selected={fClients} onChange={setFClients} searchable />
-          <FilterMenu label="Services" items={lists.services} selected={fServices} onChange={setFServices} searchable />
+          {isAdmin && <FilterMenu label={t("Masters")} items={lists.masters} selected={fMasters} onChange={setFMasters} />}
+          <FilterMenu label={t("Customers")} items={lists.clients} selected={fClients} onChange={setFClients} searchable />
+          <FilterMenu label={t("Services")} items={lists.services} selected={fServices} onChange={setFServices} searchable />
         </div>
       </div>
 
@@ -266,39 +268,43 @@ export default function Dashboard() {
           {/* ---- gauges -------------------------------------------------------- */}
           <div className="db-gauges">
             <Gauge
-              label="Revenue"
+              label={t("Revenue")}
               value={view.income}
               max={view.goal}
               format={euro}
               note={[
-                view.goal ? `${view.goalNote === "goal" ? "Goal" : `Target (${view.goalNote})`} for ${scopeLabel}` : "No goal set",
-                view.bookedValue ? `${euro(view.bookedValue)} more booked` : "",
+                view.goal
+                  ? view.goalNote === "goal"
+                    ? t("Goal for {scope}", { scope: scopeLabel })
+                    : t("Target ({source}) for {scope}", { source: t(view.goalNote), scope: scopeLabel })
+                  : t("No goal set"),
+                view.bookedValue ? t("{amount} more booked", { amount: euro(view.bookedValue) }) : "",
               ].filter(Boolean).join(" · ")}
               color="#4f9e8f"
             />
             <Gauge
-              label="Visits done"
+              label={t("Visits done")}
               value={view.completed}
               max={view.due}
               format={count}
-              note={view.due ? `of ${count(view.due)} due so far · ${count(view.due - view.completed)} cancelled or not closed` : "No visits due yet"}
+              note={view.due ? t("of {due} due so far · {rest} cancelled or not closed", { due: count(view.due), rest: count(view.due - view.completed) }) : t("No visits due yet")}
             />
             <Gauge
-              label="Occupancy"
+              label={t("Occupancy")}
               value={view.bookedMin / 60}
               max={view.availMin / 60}
-              format={(v) => `${count(v)} h`}
+              format={(v) => `${count(v)} ${t("h")}`}
               warn={view.availMin > 0 && occupancy < 60}
-              color="#005067"
-              note={view.availMin ? "Hours booked of masters' working hours" : "Closed"}
+              color="var(--brand)"
+              note={view.availMin ? t("Hours booked of masters' working hours") : t("Closed")}
             />
             <Gauge
-              label="Paid"
+              label={t("Paid")}
               value={view.rendered - view.unpaid}
               max={view.rendered}
               format={euro}
               color="#6fb7c4"
-              note={view.unpaid > 0 ? `Unpaid: ${euro(view.unpaid)}` : "Everything done is paid"}
+              note={view.unpaid > 0 ? t("Unpaid: {amount}", { amount: euro(view.unpaid) }) : t("Everything done is paid")}
             />
           </div>
 
@@ -306,17 +312,17 @@ export default function Dashboard() {
           <div className="db-row">
             <section className="db-card db-panel db-row__wide">
               <header className="db-panel__head">
-                <h2>Revenue by day</h2>
+                <h2>{t("Revenue by day")}</h2>
                 <div className="db-keys" aria-hidden="true">
-                  <span><i className="db-key db-key--done" />Received</span>
-                  <span><i className="db-key db-key--booked" />Booked (forecast)</span>
-                  {selMasterObj && <span><i className="db-key" style={{ background: selMasterObj.color || "#b96c86" }} />{selMasterObj.name}</span>}
+                  <span><i className="db-key db-key--done" />{t("Received")}</span>
+                  <span><i className="db-key db-key--booked" />{t("Booked (forecast)")}</span>
+                  {selMasterObj && <span><i className="db-key" style={{ background: selMasterObj.color || "var(--accent)" }} />{selMasterObj.name}</span>}
                 </div>
               </header>
               <p className="db-panel__hint">
                 {selDay
-                  ? `${dayMonth(selDay)} selected: the panels show this day. Click it again for the whole ${period}.`
-                  : "Hover a day for details; click it to focus the panels on that day."}
+                  ? t("{day} selected: the panels show this day. Click it again for the whole " + period + ".", { day: dayMonth(selDay, locale) })
+                  : t("Hover a day for details; click it to focus the panels on that day.")}
               </p>
               <RevenueChart
                 days={range.days}
@@ -335,7 +341,7 @@ export default function Dashboard() {
             <div className="db-row">
               {isAdmin && (
                 <div className="db-row__wide">
-                  <MastersPanel rows={view.masters} selected={selMaster} onSelect={setSelMaster} dayLabel={selDay ? dayMonth(selDay) : `whole ${period}`} />
+                  <MastersPanel rows={view.masters} selected={selMaster} onSelect={setSelMaster} dayLabel={selDay ? dayMonth(selDay, locale) : t(`whole ${period}`)} />
                 </div>
               )}
               {data.customers && <CustomersPanel data={data.customers} />}
@@ -351,7 +357,7 @@ export default function Dashboard() {
           </div>
         </div>
       )}
-      {!view && !error && <p className="db-loading">Loading…</p>}
+      {!view && !error && <p className="db-loading">{t("Loading…")}</p>}
 
       {showCreate && (
         <CreateAppointmentModal

@@ -2,7 +2,7 @@
  * POST /api/uploads/:entity/:id/photo   (multipart field "photo")
  *
  * - login + branch access required
- * - entities: masters, clients, services, items (products)
+ * - entities: masters, clients, services, items (products), settings (branch logo)
  * - admins: any record of the branch; masters: only their own master photo
  * - images only (JPEG/PNG/WebP, checked by file signature), max 5 MB
  * - the record must exist in the caller's branch
@@ -19,7 +19,9 @@ const { resolveTenantSchema } = require("../utils/tenant");
 const router = express.Router();
 
 // entity -> how its id looks (items use a numeric id)
-const ID_RE = { masters: "uuid", clients: "uuid", services: "uuid", items: "int" };
+const ID_RE = { masters: "uuid", clients: "uuid", services: "uuid", items: "int", settings: "uuid" };
+// the column that holds the picture (settings: the branch logo)
+const COLUMN = { settings: "logo_url" };
 const ENTITIES = new Set(Object.keys(ID_RE));
 // File-system errors that mean the photos folder is not usable on the server.
 const STORAGE_ERRORS = {
@@ -81,7 +83,7 @@ router.post("/:entity/:id/photo", authenticateToken, (req, res, next) => {
     await fs.writeFile(path.join(dir, filename), req.file.buffer);
 
     const photo_url = `/uploads/${req.tenant.schema}/${entity}/${filename}`;
-    await db.query(`UPDATE ${schema}.${entity} SET photo_url = $1 WHERE id = $2`, [photo_url, id]);
+    await db.query(`UPDATE ${schema}.${entity} SET ${COLUMN[entity] || "photo_url"} = $1 WHERE id = $2`, [photo_url, id]);
 
     res.json({ photo_url });
   } catch (err) {

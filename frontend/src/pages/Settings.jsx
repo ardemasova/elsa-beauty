@@ -3,7 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { getCompanySettings, updateCompanySettings } from "../api/settingsApi";
 import { fetchTenants, createTenant, updateTenant, deleteTenant } from "../api/tenantsApi";
 import { reloadSession } from "../auth/session";
+import PhotoUpload from "../components/PhotoUpload";
+import { applyBranding, PALETTES } from "../branding";
 import "./Settings.css";
+import { LANGUAGES, useT, getLocale } from "../i18n";
 
 /**
  * VAT API (inline to avoid extra files)
@@ -32,6 +35,7 @@ async function vatFetch(path, token, options = {}) {
 }
 
 export default function Settings() {
+  const { t, lang, setLang, locale } = useT();
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
 
@@ -58,6 +62,9 @@ export default function Settings() {
     work_end: "20:00",
     work_days: [1, 2, 3, 4, 5, 6],
     revenue_goal_month: "",
+    theme: "teal",
+    logo_url: "",
+    settings_id: "",
   });
 
   // Branches
@@ -130,11 +137,14 @@ export default function Settings() {
         work_end: data.work_end,
         work_days: data.work_days,
         revenue_goal_month: data.revenue_goal_month === null ? "" : String(data.revenue_goal_month),
+        theme: data.theme || "teal",
+        logo_url: data.logo_url || "",
+        settings_id: data.id || "",
       });
       setError("");
     } catch (err) {
       console.error("Failed to load settings:", err);
-      setError(err.message || "Failed to load settings");
+      setError(t(err.message) || t("Failed to load settings"));
     } finally {
       setLoading(false);
     }
@@ -148,7 +158,7 @@ export default function Settings() {
       setBranches(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Failed to load branches:", err);
-      setBranchesError(err.message || "Failed to load branches");
+      setBranchesError(t(err.message) || t("Failed to load branches"));
     } finally {
       setBranchesLoading(false);
     }
@@ -163,7 +173,7 @@ export default function Settings() {
       setVatRates(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Failed to load VAT rates:", err);
-      setVatError(err.message || "Failed to load VAT rates");
+      setVatError(t(err.message) || t("Failed to load VAT rates"));
     } finally {
       setVatLoading(false);
     }
@@ -180,7 +190,7 @@ export default function Settings() {
       setShowCreateVatModal(false);
       await loadVatRates();
     } catch (err) {
-      setVatError(err.message || "Failed to create VAT rate");
+      setVatError(t(err.message) || t("Failed to create VAT rate"));
     } finally {
       setVatLoading(false);
     }
@@ -194,7 +204,7 @@ export default function Settings() {
       await vatFetch(`/vat/${rate.id}/default`, token, { method: "PATCH" });
       await loadVatRates();
     } catch (err) {
-      setVatError(err.message || "Failed to set default VAT");
+      setVatError(t(err.message) || t("Failed to set default VAT"));
     } finally {
       setVatLoading(false);
     }
@@ -209,7 +219,7 @@ export default function Settings() {
       setVatDeleteConfirmId(null);
       await loadVatRates();
     } catch (err) {
-      setVatError(err.message || "Failed to delete VAT");
+      setVatError(t(err.message) || t("Failed to delete VAT"));
     } finally {
       setVatLoading(false);
     }
@@ -228,10 +238,11 @@ export default function Settings() {
 
     try {
       await updateCompanySettings(token, formData);
-      setSuccess("Company settings updated successfully!");
+      applyBranding({ theme: formData.theme, logo_url: formData.logo_url });
+      setSuccess(t("Company settings updated successfully!"));
       setTimeout(() => setSuccess(""), 3000);
     } catch (err) {
-      setError(err.message || "Failed to update settings");
+      setError(t(err.message) || t("Failed to update settings"));
     } finally {
       setSaving(false);
     }
@@ -247,7 +258,7 @@ export default function Settings() {
       await loadBranches();
       await reloadSession(); // branch switcher picks up the new branch
     } catch (err) {
-      setBranchesError(err.message || "Failed to create branch");
+      setBranchesError(t(err.message) || t("Failed to create branch"));
     } finally {
       setBranchesLoading(false);
     }
@@ -262,7 +273,7 @@ export default function Settings() {
       await loadBranches();
       await reloadSession();
     } catch (err) {
-      setBranchesError(err.message || "Failed to update branch");
+      setBranchesError(t(err.message) || t("Failed to update branch"));
     } finally {
       setBranchesLoading(false);
     }
@@ -277,7 +288,7 @@ export default function Settings() {
       await loadBranches();
       await reloadSession();
     } catch (err) {
-      setBranchesError(err.message || "Failed to delete branch");
+      setBranchesError(t(err.message) || t("Failed to delete branch"));
     } finally {
       setBranchesLoading(false);
     }
@@ -287,8 +298,8 @@ export default function Settings() {
     <div className="settings-page">
       <div className="settings-container">
         <div className="settings-header">
-          <h1>Settings</h1>
-          <p>Manage your company information and branches</p>
+          <h1>{t("Settings")}</h1>
+          <p>{t("Manage your company information and branches")}</p>
         </div>
 
         <div className="settings-tabs">
@@ -297,7 +308,7 @@ export default function Settings() {
             className={`tab ${activeTab === "company" ? "active" : ""}`}
             onClick={() => setActiveTab("company")}
           >
-            🏢 <span className="tab-label">Company Info</span>
+             <span className="tab-label">{t("Company Info")}</span>
           </button>
 
           <button
@@ -305,7 +316,7 @@ export default function Settings() {
             className={`tab ${activeTab === "branches" ? "active" : ""}`}
             onClick={() => setActiveTab("branches")}
           >
-            🏬 <span className="tab-label">Branches</span>
+             <span className="tab-label">{t("Branches")}</span>
           </button>
 
           <button
@@ -313,7 +324,7 @@ export default function Settings() {
             className={`tab ${activeTab === "vat" ? "active" : ""}`}
             onClick={() => setActiveTab("vat")}
           >
-            🧾 <span className="tab-label">VAT</span>
+             <span className="tab-label">{t("VAT")}</span>
           </button>
         </div>
 
@@ -323,39 +334,39 @@ export default function Settings() {
             {success && <div className="success-message">{success}</div>}
 
             {loading ? (
-              <div className="loading">Loading settings...</div>
+              <div className="loading">{t("Loading settings...")}</div>
             ) : (
               <form onSubmit={handleSubmitCompany} className="settings-form">
                 <section className="settings-section">
-                  <h2>Company Information</h2>
+                  <h2>{t("Company Information")}</h2>
 
                   <div className="form-group">
-                    <label>Company Name</label>
+                    <label>{t("Company Name")}</label>
                     <input
                       type="text"
                       name="company_name"
                       value={formData.company_name}
                       onChange={handleInputChange}
-                      placeholder="e.g., Elsa Beauty Salon"
+                      placeholder={t("e.g., Elsa Beauty Salon")}
                       disabled={saving}
                     />
                   </div>
 
                   <div className="form-row">
                     <div className="form-group">
-                      <label>Email</label>
+                      <label>{t("Email")}</label>
                       <input
                         type="email"
                         name="company_email"
                         value={formData.company_email}
                         onChange={handleInputChange}
-                        placeholder="contact@example.com"
+                        placeholder={t("contact@example.com")}
                         disabled={saving}
                       />
                     </div>
 
                     <div className="form-group">
-                      <label>Phone</label>
+                      <label>{t("Phone")}</label>
                       <input
                         type="tel"
                         name="company_phone"
@@ -368,157 +379,241 @@ export default function Settings() {
                   </div>
 
                   <div className="form-group">
-                    <label>Website</label>
+                    <label>{t("Website")}</label>
                     <input
                       type="url"
                       name="company_website"
                       value={formData.company_website}
                       onChange={handleInputChange}
-                      placeholder="https://example.com"
+                      placeholder={t("https://example.com")}
                       disabled={saving}
                     />
                   </div>
 
                   <div className="form-group">
-                    <label>Invoice number prefix</label>
+                    <label>{t("Invoice number prefix")}</label>
                     <input
                       type="text"
                       name="invoice_prefix"
                       value={formData.invoice_prefix}
                       onChange={handleInputChange}
-                      placeholder="e.g. CEN"
+                      placeholder={t("e.g. CEN")}
                       maxLength={6}
                       pattern="[A-Za-z0-9]*"
                       disabled={saving}
                     />
                     <small className="muted">
-                      Invoices are numbered {(formData.invoice_prefix || "").toUpperCase() ? `${formData.invoice_prefix.toUpperCase()}-` : ""}F-{new Date().getFullYear()}-0001,
-                      credit notes {(formData.invoice_prefix || "").toUpperCase() ? `${formData.invoice_prefix.toUpperCase()}-` : ""}R-{new Date().getFullYear()}-0001.
-                      Each branch of a company needs its own prefix.
+                      {t("Invoices are numbered {inv}, credit notes {cn}. Each branch of a company needs its own prefix.", {
+                        inv: `${formData.invoice_prefix ? `${formData.invoice_prefix.toUpperCase()}-` : ""}F-${new Date().getFullYear()}-0001`,
+                        cn: `${formData.invoice_prefix ? `${formData.invoice_prefix.toUpperCase()}-` : ""}R-${new Date().getFullYear()}-0001`,
+                      })}
                     </small>
                   </div>
                 </section>
 
                 <section className="settings-section">
-                  <h2>Opening hours and goal</h2>
+                  <h2>{t("Opening hours and goal")}</h2>
+                  <div className="settings-hours">
+                    <fieldset className="settings-days">
+                      <legend>{t("Working days")}</legend>
+                      <div className="settings-days__row">
+                        {[1, 2, 3, 4, 5, 6, 7].map((d) => {
+                          const on = formData.work_days.includes(d);
+                          const name = new Date(2024, 0, d).toLocaleDateString(locale, { weekday: "short" });
+                          return (
+                            <button
+                              key={d}
+                              type="button"
+                              className={`day-chip ${on ? "is-on" : ""}`}
+                              aria-pressed={on}
+                              disabled={saving}
+                              onClick={() =>
+                                setFormData((f) => ({
+                                  ...f,
+                                  work_days: on ? f.work_days.filter((x) => x !== d) : [...f.work_days, d].sort(),
+                                }))
+                              }
+                            >
+                              {name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <small className="muted">{t("Days the salon is open. Closed days are greyed out in the calendar.")}</small>
+                    </fieldset>
 
-                  <div className="form-row">
-                    <div className="form-group">
-                      <label htmlFor="work_start">Opens at</label>
-                      <input id="work_start" type="time" name="work_start" value={formData.work_start} onChange={handleInputChange} disabled={saving} />
-                    </div>
-                    <div className="form-group">
-                      <label htmlFor="work_end">Closes at</label>
-                      <input id="work_end" type="time" name="work_end" value={formData.work_end} onChange={handleInputChange} disabled={saving} />
-                    </div>
-                  </div>
-
-                  <fieldset className="form-group settings-days">
-                    <legend>Working days</legend>
-                    {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label, k) => (
-                      <label key={label} className="settings-day">
+                    <div className="settings-hours__right">
+                      <div className="form-row">
+                        <div className="form-group">
+                          <label htmlFor="work_start">{t("Opens at")}</label>
+                          <input id="work_start" type="time" name="work_start" value={formData.work_start} onChange={handleInputChange} disabled={saving} />
+                        </div>
+                        <div className="form-group">
+                          <label htmlFor="work_end">{t("Closes at")}</label>
+                          <input id="work_end" type="time" name="work_end" value={formData.work_end} onChange={handleInputChange} disabled={saving} />
+                        </div>
+                      </div>
+                      <div className="form-group">
+                        <label htmlFor="revenue_goal_month">{t("Revenue goal per month, € incl. VAT")}</label>
                         <input
-                          type="checkbox"
-                          checked={formData.work_days.includes(k + 1)}
+                          id="revenue_goal_month"
+                          type="number"
+                          min="0"
+                          step="100"
+                          name="revenue_goal_month"
+                          value={formData.revenue_goal_month}
+                          onChange={handleInputChange}
+                          placeholder={t("e.g. 40000")}
                           disabled={saving}
-                          onChange={(e) =>
-                            setFormData((f) => ({
-                              ...f,
-                              work_days: e.target.checked
-                                ? [...f.work_days, k + 1].sort()
-                                : f.work_days.filter((d) => d !== k + 1),
-                            }))
-                          }
                         />
-                        {label}
-                      </label>
-                    ))}
-                  </fieldset>
-
-                  <div className="form-group">
-                    <label htmlFor="revenue_goal_month">Revenue goal per month, € incl. VAT</label>
-                    <input
-                      id="revenue_goal_month"
-                      type="number"
-                      min="0"
-                      step="100"
-                      name="revenue_goal_month"
-                      value={formData.revenue_goal_month}
-                      onChange={handleInputChange}
-                      placeholder="e.g. 40000"
-                      disabled={saving}
-                    />
-                    <small className="muted">
-                      The dashboard compares money received with this goal, spread over working days.
-                      Leave empty to compare with the same dates last year.
-                    </small>
+                        <small className="muted">
+                          {t("The dashboard compares money received with this goal, spread over working days. Leave empty to compare with the same dates last year.")}
+                        </small>
+                      </div>
+                    </div>
                   </div>
                 </section>
 
                 <section className="settings-section">
-                  <h2>Invoice Address</h2>
+                  <h2>{t("Logo and colours")}</h2>
+                  <div className="settings-brand">
+                    <div className="form-group">
+                      <label>{t("Logo")}</label>
+                      {formData.settings_id ? (
+                        <PhotoUpload
+                          entity="settings"
+                          id={formData.settings_id}
+                          token={token}
+                          currentUrl={formData.logo_url}
+                          name={formData.company_name || "Logo"}
+                          onUploaded={(url) => {
+                            setFormData((f) => ({ ...f, logo_url: url }));
+                            applyBranding({ theme: formData.theme, logo_url: url });
+                          }}
+                        />
+                      ) : (
+                        <small className="muted">{t("Save the company details first, then add the logo.")}</small>
+                      )}
+                      {formData.logo_url && (
+                        <button
+                          type="button"
+                          className="link-button"
+                          onClick={() => setFormData((f) => ({ ...f, logo_url: null }))}
+                          disabled={saving}
+                        >
+                          {t("Remove logo")}
+                        </button>
+                      )}
+                      <small className="muted">{t("Shown in the menu, on invoices and on printed reports. PNG or JPG with a transparent or white background works best.")}</small>
+                    </div>
+
+                    <fieldset className="form-group palette-picker">
+                      <legend>{t("Colour palette")}</legend>
+                      <div className="palette-grid">
+                        {PALETTES.map((p) => (
+                          <label key={p.id} className={`palette ${formData.theme === p.id ? "is-on" : ""}`}>
+                            <input
+                              type="radio"
+                              name="theme"
+                              value={p.id}
+                              checked={formData.theme === p.id}
+                              disabled={saving}
+                              onChange={() => {
+                                setFormData((f) => ({ ...f, theme: p.id }));
+                                applyBranding({ theme: p.id, logo_url: formData.logo_url }); // preview at once
+                              }}
+                            />
+                            <span className="palette__swatches" aria-hidden="true">
+                              {p.colors.map((c) => (
+                                <i key={c} style={{ background: c }} />
+                              ))}
+                            </span>
+                            <span className="palette__name">{t(p.name)}</span>
+                          </label>
+                        ))}
+                      </div>
+                      <small className="muted">{t("The colours of the whole app for everyone in this branch. Save to keep the choice.")}</small>
+                    </fieldset>
+                  </div>
+                </section>
+
+                <section className="settings-section">
+                  <h2>{t("Language")}</h2>
+                  <div className="form-group settings-lang">
+                    <label htmlFor="ui-language">{t("Interface language (your own login)")}</label>
+                    <select id="ui-language" value={lang} onChange={(e) => setLang(e.target.value)}>
+                      {LANGUAGES.map((l) => (
+                        <option key={l.code} value={l.code}>{l.label}</option>
+                      ))}
+                    </select>
+                    <small className="muted">{t("Each user chooses their own language; it is also in the menu.")}</small>
+                  </div>
+                </section>
+
+                <section className="settings-section">
+                  <h2>{t("Invoice Address")}</h2>
 
                   <div className="form-group">
-                    <label>Address</label>
+                    <label>{t("Address")}</label>
                     <textarea
                       name="company_address"
                       value={formData.company_address}
                       onChange={handleInputChange}
                       rows="4"
-                      placeholder="Street, City, Postal Code"
+                      placeholder={t("Street, City, Postal Code")}
                       disabled={saving}
                     />
                   </div>
 
                   <div className="form-group">
-                    <label>VAT Number</label>
+                    <label>{t("VAT Number")}</label>
                     <input
                       type="text"
                       name="company_vat_number"
                       value={formData.company_vat_number}
                       onChange={handleInputChange}
-                      placeholder="e.g., DE123456789"
+                      placeholder={t("e.g., DE123456789")}
                       disabled={saving}
                     />
                   </div>
                 </section>
 
                 <section className="settings-section">
-                  <h2>Bank Details</h2>
+                  <h2>{t("Bank Details")}</h2>
 
                   <div className="form-group">
-                    <label>Bank Name</label>
+                    <label>{t("Bank Name")}</label>
                     <input
                       type="text"
                       name="company_bank_name"
                       value={formData.company_bank_name}
                       onChange={handleInputChange}
-                      placeholder="e.g., Deutsche Bank"
+                      placeholder={t("e.g., Deutsche Bank")}
                       disabled={saving}
                     />
                   </div>
 
                   <div className="form-row">
                     <div className="form-group">
-                      <label>Account Number / IBAN</label>
+                      <label>{t("Account Number / IBAN")}</label>
                       <input
                         type="text"
                         name="company_bank_account"
                         value={formData.company_bank_account}
                         onChange={handleInputChange}
-                        placeholder="Account number"
+                        placeholder={t("Account number")}
                         disabled={saving}
                       />
                     </div>
 
                     <div className="form-group">
-                      <label>Bank Code / SWIFT</label>
+                      <label>{t("Bank Code / SWIFT")}</label>
                       <input
                         type="text"
                         name="company_bank_code"
                         value={formData.company_bank_code}
                         onChange={handleInputChange}
-                        placeholder="Bank code"
+                        placeholder={t("Bank code")}
                         disabled={saving}
                       />
                     </div>
@@ -527,10 +622,10 @@ export default function Settings() {
 
                 <div className="settings-actions">
                   <button type="submit" className="btn-primary" disabled={saving}>
-                    {saving ? "Saving..." : "Save Settings"}
+                    {saving ? t("Saving...") : t("Save Settings")}
                   </button>
                   <button type="button" className="btn-secondary" onClick={loadSettings} disabled={saving}>
-                    Cancel
+                    {t("Cancel")}
                   </button>
                 </div>
               </form>
@@ -543,7 +638,7 @@ export default function Settings() {
             {branchesError && <div className="error-message">{branchesError}</div>}
 
             <div className="settings-branches-header">
-              <h2>Branches</h2>
+              <h2>{t("Branches")}</h2>
 
               {isOwner && (
                 <button
@@ -552,25 +647,25 @@ export default function Settings() {
                   onClick={() => setShowCreateBranchModal(true)}
                   disabled={branchesLoading}
                 >
-                  + New Branch
+                  + {t("New Branch")}
                 </button>
               )}
             </div>
 
-            {!isOwner && <div className="info-message">Only the account owner can open, rename or close branches.</div>}
+            {!isOwner && <div className="info-message">{t("Only the account owner can open, rename or close branches.")}</div>}
 
             <section className="settings-section">
               {branchesLoading ? (
-                <div className="loading">Loading branches...</div>
+                <div className="loading">{t("Loading branches...")}</div>
               ) : (
                 <div className="card">
                   <table className="branches-table">
                     <thead>
                       <tr>
-                        <th>Name</th>
-                        <th>Status</th>
-                        <th>Created</th>
-                        <th>Actions</th>
+                        <th>{t("Name")}</th>
+                        <th>{t("Status")}</th>
+                        <th>{t("Created")}</th>
+                        <th>{t("Actions")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -580,28 +675,28 @@ export default function Settings() {
                             <td>{b.name}</td>
                             <td>
                               <span className={`status-pill ${b.is_active ? "active" : "inactive"}`}>
-                                {b.is_active ? "Active" : "Inactive"}
+                                {b.is_active ? t("Active") : t("Inactive")}
                               </span>
                             </td>
-                            <td>{b.created_at ? new Date(b.created_at).toLocaleString() : "-"}</td>
+                            <td>{b.created_at ? new Date(b.created_at).toLocaleString(getLocale()) : "-"}</td>
                             <td className="actions">
                               <button
                                 type="button"
                                 className="btn-secondary"
                                 onClick={() => setEditingBranch(b)}
                                 disabled={branchesLoading || !isOwner}
-                                title={!isOwner ? "Owner only" : "Edit"}
+                                title={!isOwner ? t("Owner only") : t("Edit")}
                               >
-                                Edit
+                                {t("Edit")}
                               </button>
                               <button
                                 type="button"
                                 className="btn-danger"
                                 onClick={() => setDeleteConfirmId(b.id)}
                                 disabled={branchesLoading || !isOwner || !b.is_active}
-                                title={!isOwner ? "Owner only" : "Close branch"}
+                                title={!isOwner ? t("Owner only") : t("Close branch")}
                               >
-                                Close
+                                {t("Close")}
                               </button>
                             </td>
                           </tr>
@@ -609,7 +704,7 @@ export default function Settings() {
                       ) : (
                         <tr>
                           <td colSpan="4" style={{ textAlign: "center", color: "#9ca3af", fontWeight: 600 }}>
-                            No branches yet
+                            {t("No branches yet")}
                           </td>
                         </tr>
                       )}
@@ -621,18 +716,18 @@ export default function Settings() {
 
             {showCreateBranchModal && (
               <BranchModal
-                title="New Branch"
+                title={t("New Branch")}
                 loading={branchesLoading}
                 initialValues={{ name: "", is_active: true }}
                 onClose={() => setShowCreateBranchModal(false)}
                 onSubmit={handleCreateBranch}
-                submitLabel="Create"
+                submitLabel={t("Create")}
               />
             )}
 
             {editingBranch && (
               <BranchModal
-                title="Edit Branch"
+                title={t("Edit Branch")}
                 loading={branchesLoading}
                 initialValues={{
                   name: editingBranch.name || "",
@@ -640,21 +735,21 @@ export default function Settings() {
                 }}
                 onClose={() => setEditingBranch(null)}
                 onSubmit={(values) => handleUpdateBranch(editingBranch.id, values)}
-                submitLabel="Save"
+                submitLabel={t("Save")}
               />
             )}
 
             {deleteConfirmId && (
               <div className="modal-overlay" onClick={() => setDeleteConfirmId(null)}>
                 <div className="modal-content modal-confirm" onClick={(e) => e.stopPropagation()}>
-                  <h3>Close Branch</h3>
-                  <p>The branch will be deactivated: nobody can work in it, but its data is kept. You can re-activate it later with Edit.</p>
+                  <h3>{t("Close Branch")}</h3>
+                  <p>{t("The branch will be deactivated: nobody can work in it, but its data is kept. You can re-activate it later with Edit.")}</p>
                   <div className="modal-actions">
                     <button className="btn-danger" onClick={handleConfirmDelete} disabled={branchesLoading}>
-                      {branchesLoading ? "Closing..." : "Close branch"}
+                      {branchesLoading ? t("Closing...") : t("Close branch")}
                     </button>
                     <button type="button" className="btn-secondary" onClick={() => setDeleteConfirmId(null)} disabled={branchesLoading}>
-                      Cancel
+                      {t("Cancel")}
                     </button>
                   </div>
                 </div>
@@ -668,28 +763,28 @@ export default function Settings() {
             {vatError && <div className="error-message">{vatError}</div>}
 
             <div className="settings-branches-header">
-              <h2>VAT Rates</h2>
+              <h2>{t("VAT Rates")}</h2>
 
               {isAdmin && (
                 <button type="button" className="btn-primary" onClick={() => setShowCreateVatModal(true)} disabled={vatLoading}>
-                  + New VAT
+                  + {t("New VAT")}
                 </button>
               )}
             </div>
 
-            {!isAdmin && <div className="info-message">You can view VAT rates, but only an admin can create or edit them.</div>}
+            {!isAdmin && <div className="info-message">{t("You can view VAT rates, but only an admin can create or edit them.")}</div>}
 
             <section className="settings-section">
               {vatLoading ? (
-                <div className="loading">Loading VAT...</div>
+                <div className="loading">{t("Loading VAT...")}</div>
               ) : (
                 <div className="card">
                   <table className="branches-table">
                     <thead>
                       <tr>
-                        <th>Percent</th>
-                        <th>Default</th>
-                        <th>Actions</th>
+                        <th>{t("Percent")}</th>
+                        <th>{t("Default")}</th>
+                        <th>{t("Actions")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -697,16 +792,16 @@ export default function Settings() {
                         vatRates.map((r) => (
                           <tr key={r.id}>
                             <td>{r.percent}%</td>
-                            <td>{r.is_default === "Y" ? "✅" : ""}</td>
+                            <td>{r.is_default === "Y" ? "" : ""}</td>
                             <td className="actions">
                               <button
                                 type="button"
                                 className="btn-secondary"
                                 onClick={() => handleSetDefaultVat(r)}
                                 disabled={vatLoading || !isAdmin || r.is_default === "Y"}
-                                title={!isAdmin ? "Admin only" : r.is_default === "Y" ? "Already default" : "Set as default"}
+                                title={!isAdmin ? "Admin only" : r.is_default === "Y" ? t("Already default") : t("Set as default")}
                               >
-                                Set default
+                                {t("Set default")}
                               </button>
 
                               <button
@@ -716,14 +811,13 @@ export default function Settings() {
                                 disabled={vatLoading || !isAdmin || r.is_default === "Y"}
                                 title={
                                   r.is_default === "Y"
-                                    ? "Cannot delete default. Set another default first."
+                                    ? t("Cannot delete default. Set another default first.")
                                     : !isAdmin
-                                      ? "Admin only"
-                                      : "Delete"
+                                      ? t("Admin only") : t("Delete")
                                 }
                                 style={{ marginLeft: 8 }}
                               >
-                                Delete
+                                {t("Delete")}
                               </button>
                             </td>
                           </tr>
@@ -731,7 +825,7 @@ export default function Settings() {
                       ) : (
                         <tr>
                           <td colSpan="3" style={{ textAlign: "center", color: "#9ca3af", fontWeight: 600 }}>
-                            No VAT rates yet
+                            {t("No VAT rates yet")}
                           </td>
                         </tr>
                       )}
@@ -743,26 +837,26 @@ export default function Settings() {
 
             {showCreateVatModal && (
               <VatModal
-                title="New VAT rate"
+                title={t("New VAT rate")}
                 loading={vatLoading}
                 initialValues={{ percent: "", is_default: vatRates.length === 0 ? "Y" : "N" }}
                 onClose={() => setShowCreateVatModal(false)}
                 onSubmit={handleCreateVat}
-                submitLabel="Create"
+                submitLabel={t("Create")}
               />
             )}
 
             {vatDeleteConfirmId && (
               <div className="modal-overlay" onClick={() => setVatDeleteConfirmId(null)}>
                 <div className="modal-content modal-confirm" onClick={(e) => e.stopPropagation()}>
-                  <h3>Delete VAT rate</h3>
-                  <p>Are you sure you want to delete this VAT rate? This action cannot be undone.</p>
+                  <h3>{t("Delete VAT rate")}</h3>
+                  <p>{t("Are you sure you want to delete this VAT rate? This action cannot be undone.")}</p>
                   <div className="modal-actions">
                     <button className="btn-danger" onClick={() => handleDeleteVat(vatDeleteConfirmId)} disabled={vatLoading}>
-                      {vatLoading ? "Deleting..." : "Delete"}
+                      {vatLoading ? t("Deleting...") : t("Delete")}
                     </button>
                     <button type="button" className="btn-secondary" onClick={() => setVatDeleteConfirmId(null)} disabled={vatLoading}>
-                      Cancel
+                      {t("Cancel")}
                     </button>
                   </div>
                 </div>
@@ -776,6 +870,7 @@ export default function Settings() {
 }
 
 function BranchModal({ title, initialValues, loading, onClose, onSubmit, submitLabel }) {
+  const { t } = useT();
   const [name, setName] = useState(initialValues.name);
   const [isActive, setIsActive] = useState(initialValues.is_active);
 
@@ -799,10 +894,10 @@ function BranchModal({ title, initialValues, loading, onClose, onSubmit, submitL
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label>Branch Name *</label>
+            <label>{t("Branch Name *")}</label>
             <input
               type="text"
-              placeholder="e.g., Downtown Branch"
+              placeholder={t("e.g., Downtown Branch")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -811,19 +906,19 @@ function BranchModal({ title, initialValues, loading, onClose, onSubmit, submitL
           </div>
 
           <div className="form-group">
-            <label>Status</label>
+            <label>{t("Status")}</label>
             <select value={String(isActive)} onChange={(e) => setIsActive(e.target.value === "true")} disabled={loading}>
-              <option value="true">Active</option>
-              <option value="false">Inactive</option>
+              <option value="true">{t("Active")}</option>
+              <option value="false">{t("Inactive")}</option>
             </select>
           </div>
 
           <div className="modal-actions">
             <button type="submit" className="btn-primary" disabled={loading}>
-              {loading ? "Saving..." : submitLabel}
+              {loading ? t("Saving...") : submitLabel}
             </button>
             <button type="button" className="btn-secondary" onClick={onClose} disabled={loading}>
-              Cancel
+              {t("Cancel")}
             </button>
           </div>
         </form>
@@ -833,6 +928,7 @@ function BranchModal({ title, initialValues, loading, onClose, onSubmit, submitL
 }
 
 function VatModal({ title, initialValues, loading, onClose, onSubmit, submitLabel }) {
+  const { t } = useT();
   const [percent, setPercent] = useState(initialValues.percent);
   const [isDefault, setIsDefault] = useState(initialValues.is_default || "N");
 
@@ -860,7 +956,7 @@ function VatModal({ title, initialValues, loading, onClose, onSubmit, submitLabe
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label>Percent *</label>
+            <label>{t("Percent *")}</label>
             <input
               type="number"
               min="0"
@@ -874,22 +970,22 @@ function VatModal({ title, initialValues, loading, onClose, onSubmit, submitLabe
           </div>
 
           <div className="form-group">
-            <label>Default</label>
+            <label>{t("Default")}</label>
             <select value={isDefault} onChange={(e) => setIsDefault(e.target.value)} disabled={loading}>
-              <option value="N">No</option>
-              <option value="Y">Yes</option>
+              <option value="N">{t("No")}</option>
+              <option value="Y">{t("Yes")}</option>
             </select>
             <p style={{ marginTop: 8, color: "#6b7280", fontWeight: 600, fontSize: 13 }}>
-              Only one VAT rate can be default. If you set this to Yes, the system will unset the previous default.
+              {t("Only one VAT rate can be default. If you set this to Yes, the system will unset the previous default.")}
             </p>
           </div>
 
           <div className="modal-actions">
             <button type="submit" className="btn-primary" disabled={loading}>
-              {loading ? "Saving..." : submitLabel}
+              {loading ? t("Saving...") : submitLabel}
             </button>
             <button type="button" className="btn-secondary" onClick={onClose} disabled={loading}>
-              Cancel
+              {t("Cancel")}
             </button>
           </div>
         </form>

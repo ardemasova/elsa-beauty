@@ -23,6 +23,7 @@ import "./Dashboard.css";
 import "./dashboard/dashboard.css";
 import "./calendar/schedule.css";
 import "./Appointments.css";
+import { useT, getLocale } from "../i18n";
 
 function decodeToken(token) {
   if (!token) return null;
@@ -34,6 +35,7 @@ function decodeToken(token) {
 }
 
 export default function Appointments() {
+  const { t } = useT();
   const token = localStorage.getItem("token");
   const tokenPayload = useMemo(() => decodeToken(token), [token]);
   const isAdmin = tokenPayload?.role === "admin";
@@ -111,7 +113,7 @@ export default function Appointments() {
       getCompanySettings(token).then(setSettings).catch(() => {});
     } catch (err) {
       console.error("Failed to load filters:", err);
-      setError(err.message || "Failed to load filters");
+      setError(t(err.message) || t("Failed to load filters"));
     }
   };
 
@@ -126,7 +128,7 @@ export default function Appointments() {
       setAppointments(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Failed to load appointments:", err);
-      setError(err.message || "Failed to load appointments");
+      setError(t(err.message) || t("Failed to load appointments"));
     } finally {
       setLoading(false);
     }
@@ -146,7 +148,7 @@ export default function Appointments() {
   // ======= Helpers =======
   const formatDateTime = (dateString) => {
     const date = new Date(dateString);
-    return date.toLocaleString("en-US", {
+    return date.toLocaleString(getLocale(), {
       month: "short",
       day: "numeric",
       hour: "2-digit",
@@ -154,19 +156,19 @@ export default function Appointments() {
     });
   };
 
-  const getMasterName = (id) => masters.find((m) => m.id === id)?.name || "Unknown";
+  const getMasterName = (id) => masters.find((m) => m.id === id)?.name || t("Unknown");
   const getClientName = (id) => {
-    if (!id) return "—"; // ✅ show dash for Day Off
-    return clients.find((c) => c.id === id)?.name || "Unknown";
+    if (!id) return "—"; //  show dash for Day Off
+    return clients.find((c) => c.id === id)?.name || t("Unknown");
   };
-  const getServiceName = (id) => services.find((s) => s.id === id)?.name || "Unknown";
+  const getServiceName = (id) => services.find((s) => s.id === id)?.name || t("Unknown");
   const getServiceDuration = (id) => services.find((s) => s.id === id)?.duration || 0;
 
   const getServicePrice = (id) => services.find((s) => s.id === id)?.price ?? 0;
   const formatMoney = (value) => {
     const n = Number(value);
     if (Number.isNaN(n)) return "-";
-    return new Intl.NumberFormat("en-US", { style: "currency", currency: "EUR" }).format(n);
+    return new Intl.NumberFormat(getLocale(), { style: "currency", currency: "EUR" }).format(n);
   };
 
   const getStatusColor = (status) => {
@@ -182,7 +184,7 @@ export default function Appointments() {
     }
   };
 
-  // ✅ NEW: allow appointments with client_id null to pass client filter (Day Off)
+  //  NEW: allow appointments with client_id null to pass client filter (Day Off)
   const filteredAppointments = useMemo(() => {
     return appointments.filter((apt) => {
       const masterMatch = selectedMasters.length === 0 || selectedMasters.includes(apt.master_id);
@@ -202,7 +204,7 @@ export default function Appointments() {
 
     setEditingId(appointment.id);
     setEditMasterId(appointment.master_id);
-    setEditClientId(appointment.client_id || ""); // ✅ handle null
+    setEditClientId(appointment.client_id || ""); //  handle null
     setEditServiceId(appointment.service_id);
     setEditStartTime(appointment.start_time.slice(0, 16));
     setEditStatus(appointment.status);
@@ -221,7 +223,7 @@ export default function Appointments() {
     try {
       await updateAppointment(token, editingId, {
         master_id: editMasterId,
-        client_id: editClientId || null, // ✅ allow null (backend will enforce Day Off rules)
+        client_id: editClientId || null, //  allow null (backend will enforce Day Off rules)
         service_id: editServiceId,
         start_time: editStartTime,
         status: editStatus,
@@ -236,7 +238,7 @@ export default function Appointments() {
 
       await loadAppointmentsByRange();
     } catch (err) {
-      setError(err.message || "Failed to update appointment");
+      setError(t(err.message) || t("Failed to update appointment"));
     } finally {
       setLoading(false);
     }
@@ -270,7 +272,7 @@ export default function Appointments() {
       setDeleteConfirmId(null);
       await loadAppointmentsByRange();
     } catch (err) {
-      setError(err.message || "Failed to delete appointment");
+      setError(t(err.message) || t("Failed to delete appointment"));
     } finally {
       setLoading(false);
     }
@@ -293,7 +295,7 @@ export default function Appointments() {
     const range = getDateRangeForAPI();
     const fileName = `appointments_${range.start}_${range.end}.xlsx`;
 
-    exportRowsToExcel(rows, "Appointments", fileName).catch((e) => alert("Export failed: " + e.message));
+    exportRowsToExcel(rows, "Appointments", fileName).catch((e) => alert(`${t("Export failed")}: ${e.message}`));
   };
 
   const customers = useMemo(() => clients.filter((c) => (c.type || "customer") === "customer"), [clients]);
@@ -302,7 +304,7 @@ export default function Appointments() {
     [masters, selectedMasters]
   );
   const weekMasterObj = masters.find((m) => m.id === weekMaster) || null;
-  const colorOfMaster = (id) => masters.find((m) => m.id === id)?.color || "#03839a";
+  const colorOfMaster = (id) => masters.find((m) => m.id === id)?.color || "var(--brand-2)";
   const slotClick = isAdmin || isMaster
     ? (masterId, day, minutes) => {
         if (isMaster && !isAdmin && masterId !== myMasterId) return;
@@ -316,43 +318,43 @@ export default function Appointments() {
         <div className="db-bar db-card">
           <div className="db-bar__nav">
             <button type="button" className="db-icon-btn" aria-label={`Previous ${period}`} onClick={() => setCurrentDate((d) => shiftAnchor(period, d, -1))}>‹</button>
-            <button type="button" className="db-today" onClick={() => setCurrentDate(new Date())}>Today</button>
+            <button type="button" className="db-today" onClick={() => setCurrentDate(new Date())}>{t("Today")}</button>
             <button type="button" className="db-icon-btn" aria-label={`Next ${period}`} onClick={() => setCurrentDate((d) => shiftAnchor(period, d, 1))}>›</button>
             <span className="db-bar__range">{periodLabel(period, currentDate)}</span>
           </div>
           <label className="db-year">
-            Year
+            {t("Year")}
             <select value={currentDate.getFullYear()} onChange={(e) => setCurrentDate((d) => withYear(d, Number(e.target.value)))}>
               {years.map((y) => (
                 <option key={y} value={y}>{y}</option>
               ))}
             </select>
           </label>
-          <div className="db-seg" role="group" aria-label="Calendar view">
+          <div className="db-seg" role="group" aria-label={t("Calendar view")}>
             {["day", "week", "month"].map((p) => (
               <button key={p} type="button" className={period === p ? "is-on" : ""} aria-pressed={period === p} onClick={() => handlePeriodChange(p)}>
-                {p[0].toUpperCase() + p.slice(1)}
+                {t(p[0].toUpperCase() + p.slice(1))}
               </button>
             ))}
           </div>
           <div className="db-bar__filters">
             {isAdmin && (
               <FilterMenu
-                label="Masters"
+                label={t("Masters")}
                 items={masters.map((m) => ({ id: m.id, name: m.name, color: m.color }))}
                 selected={selectedMasters}
                 onChange={setSelectedMasters}
               />
             )}
             <FilterMenu
-              label="Customers"
+              label={t("Customers")}
               items={customers.map((c) => ({ id: c.id, name: c.name }))}
               selected={selectedClients}
               onChange={setSelectedClients}
               searchable
             />
             <FilterMenu
-              label="Services"
+              label={t("Services")}
               items={services.map((s) => ({ id: s.id, name: s.name }))}
               selected={selectedServices}
               onChange={setSelectedServices}
@@ -367,15 +369,15 @@ export default function Appointments() {
           {period === "week" && (
             <div className="sc-toolbar">
               <label className="sc-master-pick">
-                <span>Show</span>
+                <span>{t("Show")}</span>
                 <select value={weekMaster} onChange={(e) => setWeekMaster(e.target.value)} disabled={isMaster && !isAdmin}>
-                  {!isMaster && <option value="">All masters: summary per day</option>}
+                  {!isMaster && <option value="">{t("All masters: summary per day")}</option>}
                   {visibleMasters.map((m) => (
                     <option key={m.id} value={m.id}>{m.name}</option>
                   ))}
                 </select>
               </label>
-              {weekMasterObj && <span className="sc-dot" style={{ background: weekMasterObj.color || "#03839a" }} aria-hidden="true" />}
+              {weekMasterObj && <span className="sc-dot" style={{ background: weekMasterObj.color || "var(--brand-2)" }} aria-hidden="true" />}
             </div>
           )}
           {period === "day" && (
@@ -410,14 +412,14 @@ export default function Appointments() {
 
       <div className="container">
         <div className="appointments-header-row">
-          <h2>Appointments</h2>
+          <h2>{t("Appointments")}</h2>
 
           <button className="add-appointment-btn" onClick={() => setShowCreateModal(true)}>
-            + New Appointment
+            + {t("New Appointment")}
           </button>
 
           <button className="export-btn" type="button" onClick={handleExportExcel} disabled={loading}>
-            Export to Excel
+            {t("Export to Excel")}
           </button>
         </div>
 
@@ -425,14 +427,14 @@ export default function Appointments() {
           <table>
             <thead>
               <tr>
-                <th>Master</th>
-                <th>Client</th>
-                <th>Service</th>
-                <th>Price</th>
-                <th>Start Time</th>
-                <th>Duration</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th>{t("Master")}</th>
+                <th>{t("Client")}</th>
+                <th>{t("Service")}</th>
+                <th>{t("Price")}</th>
+                <th>{t("Start Time")}</th>
+                <th>{t("Duration")}</th>
+                <th>{t("Status")}</th>
+                <th>{t("Actions")}</th>
               </tr>
             </thead>
 
@@ -448,7 +450,7 @@ export default function Appointments() {
                       <td>{getServiceName(a.service_id)}</td>
                       <td>{formatMoney(a.price ?? getServicePrice(a.service_id))}</td>
                       <td>{formatDateTime(a.start_time)}</td>
-                      <td>{getServiceDuration(a.service_id)} min</td>
+                      <td>{getServiceDuration(a.service_id)} {t("min")}</td>
                       <td>
                         <span
                           style={{
@@ -467,14 +469,14 @@ export default function Appointments() {
                         {editable ? (
                           <>
                             <button type="button" className="secondary" onClick={() => handleEditClick(a)} disabled={loading}>
-                              Edit
+                              {t("Edit")}
                             </button>
                             <button type="button" className="danger" onClick={() => handleDeleteClick(a)} disabled={loading}>
-                              Delete
+                              {t("Delete")}
                             </button>
                           </>
                         ) : (
-                          <span style={{ color: "#9ca3af", fontWeight: 600 }}>View only</span>
+                          <span style={{ color: "#9ca3af", fontWeight: 600 }}>{t("View only")}</span>
                         )}
                       </td>
                     </tr>
@@ -483,7 +485,7 @@ export default function Appointments() {
               ) : (
                 <tr>
                   <td colSpan="8" style={{ textAlign: "center", color: "#9ca3af" }}>
-                    No appointments yet
+                    {t("No appointments yet")}
                   </td>
                 </tr>
               )}
@@ -494,7 +496,7 @@ export default function Appointments() {
         {editingId && (
           <div className="modal-overlay" onClick={handleCancelEdit}>
             <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-              <h3>Edit Appointment</h3>
+              <h3>{t("Edit Appointment")}</h3>
               <form onSubmit={handleSaveEdit}>
                 <select
                   value={editMasterId}
@@ -502,7 +504,7 @@ export default function Appointments() {
                   required
                   disabled={loading || (isMaster && editMasterId !== myMasterId)}
                 >
-                  <option value="">Select Master</option>
+                  <option value="">{t("Select Master")}</option>
                   {masters.map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.name}
@@ -516,7 +518,7 @@ export default function Appointments() {
                   required={false}
                   disabled={loading}
                 >
-                  <option value="">No client</option>
+                  <option value="">{t("No client")}</option>
                   {clients.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -525,7 +527,7 @@ export default function Appointments() {
                 </select>
 
                 <select value={editServiceId} onChange={(e) => setEditServiceId(e.target.value)} required disabled={loading}>
-                  <option value="">Select Service</option>
+                  <option value="">{t("Select Service")}</option>
                   {services.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name} ({s.duration} min)
@@ -542,17 +544,17 @@ export default function Appointments() {
                 />
 
                 <select value={editStatus} onChange={(e) => setEditStatus(e.target.value)} disabled={loading}>
-                  <option value="planned">Planned</option>
-                  <option value="completed">Completed</option>
-                  <option value="cancelled">Cancelled</option>
+                  <option value="planned">{t("Planned")}</option>
+                  <option value="completed">{t("Completed")}</option>
+                  <option value="cancelled">{t("Cancelled")}</option>
                 </select>
 
                 <div className="modal-actions">
                   <button type="submit" disabled={loading}>
-                    {loading ? "Saving..." : "Save"}
+                    {loading ? t("Saving...") : t("Save")}
                   </button>
                   <button type="button" className="secondary" onClick={handleCancelEdit} disabled={loading}>
-                    Cancel
+                    {t("Cancel")}
                   </button>
                 </div>
               </form>
@@ -563,14 +565,14 @@ export default function Appointments() {
         {deleteConfirmId && (
           <div className="modal-overlay" onClick={handleCancelDelete}>
             <div className="modal-content modal-confirm" onClick={(e) => e.stopPropagation()}>
-              <h3>Delete Appointment</h3>
-              <p>Are you sure you want to delete this appointment? This action cannot be undone.</p>
+              <h3>{t("Delete Appointment")}</h3>
+              <p>{t("Are you sure you want to delete this appointment? This action cannot be undone.")}</p>
               <div className="modal-actions">
                 <button className="danger" onClick={handleConfirmDelete} disabled={loading}>
-                  {loading ? "Deleting..." : "Delete"}
+                  {loading ? t("Deleting...") : t("Delete")}
                 </button>
                 <button type="button" className="secondary" onClick={handleCancelDelete} disabled={loading}>
-                  Cancel
+                  {t("Cancel")}
                 </button>
               </div>
             </div>

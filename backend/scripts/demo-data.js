@@ -298,7 +298,7 @@ const LAST = ["García", "Martínez", "López", "Sánchez", "Pérez", "Gómez", 
     await client.query(`ALTER TABLE ${S}.appointments ADD CONSTRAINT appointments_time_order_check CHECK (end_time > start_time) NOT VALID`);
     await client.query("COMMIT");
 
-    console.log(`✅ ${schemaName}, ${from} .. ${until}:`);
+    console.log(`${schemaName}, ${from} .. ${until}:`);
     console.log(`   new appointments      ${stats.appointments}`);
     console.log(`   past planned -> done  ${stats.settled}`);
     console.log(`   visit payments        ${stats.payments}`);
@@ -313,7 +313,7 @@ const LAST = ["García", "Martínez", "López", "Sánchez", "Pérez", "Gómez", 
   }
   await pool.end();
 })().catch(async (err) => {
-  console.error("❌", err.message);
+  console.error("", err.message);
   await pool.end().catch(() => {});
   process.exit(1);
 });

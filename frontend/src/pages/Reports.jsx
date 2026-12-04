@@ -6,6 +6,7 @@ import { hours, int, money, plural, PRESETS, periodLabel, presetPeriod } from ".
 import { DailyChart, DataTable, FigureRow, MoneyEquation, PrintHeader } from "./reports/parts";
 import { getCompanySettings } from "../api/settingsApi";
 import "./Reports.css";
+import { getLocale, translate, useT } from "../i18n";
 
 const ratio = (a, b, mul = 1) => (b ? Math.round((a / b) * mul * 100) / 100 : 0);
 const sumOf = (rows, k) => rows.reduce((s, r) => s + (Number(r[k]) || 0), 0);
@@ -24,7 +25,7 @@ const TABS = {
       { key: "avg_ticket", label: "Avg. ticket", type: "money", total: (r) => ratio(sumOf(r, "rendered_value"), sumOf(r, "completed")) },
       { key: "revenue_per_hour", label: "Per hour", type: "money", total: (r) => ratio(sumOf(r, "rendered_value"), sumOf(r, "hours")) },
       { key: "commission", label: "Commission", type: "money" },
-      { key: "cancelled", label: "Cancelled", type: "int" },
+      { key: "cancelled", label: "Cancellations", type: "int" },
     ],
   },
   services: {
@@ -37,7 +38,7 @@ const TABS = {
       { key: "income_gross", label: "Money received", type: "money" },
       { key: "margin", label: "Margin", type: "money" },
       { key: "margin_percent", label: "Margin %", type: "pct", total: (r) => ratio(sumOf(r, "margin"), sumOf(r, "rendered_value"), 100) },
-      { key: "cancelled", label: "Cancelled", type: "int" },
+      { key: "cancelled", label: "Cancellations", type: "int" },
     ],
   },
   products: {
@@ -74,7 +75,7 @@ const TABS = {
       {
         key: "date",
         label: "Visit",
-        render: (r) => (r.date ? new Date(r.date.replace(" ", "T")).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" }) : "—"),
+        render: (r) => (r.date ? new Date(r.date.replace(" ", "T")).toLocaleString(getLocale(), { dateStyle: "medium", timeStyle: "short" }) : "—"),
       },
       { key: "client_name", label: "Client" },
       { key: "client_phone", label: "Phone" },
@@ -118,24 +119,25 @@ const TABS = {
 };
 
 function PeriodPicker({ preset, period, onChange }) {
+  const { t } = useT();
   return (
     <div className="rp-period">
-      <div className="rp-period__presets" role="group" aria-label="Period">
+      <div className="rp-period__presets" role="group" aria-label={t("Period")}>
         {PRESETS.map((p) => (
           <button key={p.id} type="button" className={preset === p.id ? "is-active" : ""} aria-pressed={preset === p.id}
                   onClick={() => onChange(p.id, p.id === "custom" ? period : presetPeriod(p.id))}>
-            {p.label}
+            {t(p.label)}
           </button>
         ))}
       </div>
       {preset === "custom" && (
         <div className="rp-period__custom">
           <label>
-            From
+            {t("From")}
             <input type="date" value={period.from} max={period.to} onChange={(e) => e.target.value && onChange("custom", { ...period, from: e.target.value })} />
           </label>
           <label>
-            To
+            {t("To")}
             <input type="date" value={period.to} min={period.from} onChange={(e) => e.target.value && onChange("custom", { ...period, to: e.target.value })} />
           </label>
         </div>
@@ -150,7 +152,7 @@ function useCompany() {
   useEffect(() => {
     getCompanySettings(localStorage.getItem("token"))
       .then((d) =>
-        setCompany({ name: d.company_name, address: d.company_address, vat_number: d.company_vat_number, phone: d.company_phone, email: d.company_email })
+        setCompany({ name: d.company_name, address: d.company_address, vat_number: d.company_vat_number, phone: d.company_phone, email: d.company_email, logo_url: d.logo_url })
       )
       .catch(() => setCompany(null));
   }, []);
@@ -164,7 +166,7 @@ function useAsync(fn, key) {
     let alive = true;
     fn()
       .then((data) => alive && setState({ key, error: "", data }))
-      .catch((e) => alive && setState({ key, error: e.message || "Could not load the report", data: null }));
+      .catch((e) => alive && setState({ key, error: translate(e.message) || translate("Could not load the report"), data: null }));
     return () => {
       alive = false;
     };
@@ -173,6 +175,7 @@ function useAsync(fn, key) {
 }
 
 function Header({ title, subtitle, preset, period, onPeriod, onExcel, exportLabel }) {
+  const { t } = useT();
   return (
     <header className="rp-header">
       <div className="rp-header__title">
@@ -183,11 +186,11 @@ function Header({ title, subtitle, preset, period, onPeriod, onExcel, exportLabe
       <div className="rp-header__actions">
         {onExcel && (
           <button type="button" className="rp-btn" onClick={onExcel}>
-            Download {exportLabel} (Excel)
+            {t("Download {what} (Excel)", { what: exportLabel })}
           </button>
         )}
         <button type="button" className="rp-btn rp-btn--quiet" onClick={() => window.print()}>
-          Print / PDF
+          {t("Print / PDF")}
         </button>
       </div>
     </header>
@@ -197,6 +200,7 @@ function Header({ title, subtitle, preset, period, onPeriod, onExcel, exportLabe
 // ---------------------------------------------------------------------------
 
 function AdminReports({ session }) {
+  const { t } = useT();
   const [preset, setPreset] = useState("month");
   const [period, setPeriod] = useState(() => presetPeriod("month"));
   const [tab, setTab] = useState("masters");
@@ -221,9 +225,9 @@ function AdminReports({ session }) {
 
   const exportExcel = () => {
     const cols = TABS[tab].columns;
-    const rows = (table.data || []).map((r) => Object.fromEntries(cols.map((c) => [c.label, r[c.key]])));
-    exportRowsToExcel(rows, TABS[tab].label, `${TABS[tab].label.toLowerCase()}_${period.from}_${period.to}.xlsx`)
-      .catch((e) => alert(`Export failed: ${e.message}`));
+    const rows = (table.data || []).map((r) => Object.fromEntries(cols.map((c) => [t(c.label), r[c.key]])));
+    exportRowsToExcel(rows, t(TABS[tab].label), `${TABS[tab].label.toLowerCase()}_${period.from}_${period.to}.xlsx`)
+      .catch((e) => alert(`${t("Export failed")}: ${e.message}`));
   };
 
   const o = overview.data;
@@ -232,15 +236,15 @@ function AdminReports({ session }) {
 
   return (
     <div className="rp">
-      <PrintHeader company={company} branch={branchName} title="Business report" period={periodLabel(period)} />
+      <PrintHeader company={company} branch={branchName} title={t("Business report")} period={periodLabel(period)} />
       <Header
-        title="Reports"
+        title={t("Reports")}
         subtitle={`${branchName ? `${branchName}, ` : ""}${periodLabel(period)}`}
         preset={preset}
         period={period}
         onPeriod={onPeriod}
         onExcel={table.data?.length ? exportExcel : null}
-        exportLabel={TABS[tab].label.toLowerCase()}
+        exportLabel={t(TABS[tab].label).toLowerCase()}
       />
 
       {overview.error && <p className="rp-error" role="alert">{overview.error}</p>}
@@ -250,23 +254,23 @@ function AdminReports({ session }) {
           <MoneyEquation data={o} currency={currency} />
           <FigureRow
             items={[
-              { label: "Visits completed", value: int(c.services.completed), delta: o.change.completed, note: `${hours(c.services.hours)} of work` },
-              { label: "Services done (value)", value: money(c.services.rendered_value, currency), delta: o.change.rendered_value },
-              { label: "Average ticket", value: money(c.avg_ticket, currency), delta: o.change.avg_ticket, note: "services done per visit" },
+              { label: t("Visits completed"), value: int(c.services.completed), delta: o.change.completed, note: t("{h} of work", { h: hours(c.services.hours) }) },
+              { label: t("Services done (value)"), value: money(c.services.rendered_value, currency), delta: o.change.rendered_value },
+              { label: t("Average ticket"), value: money(c.avg_ticket, currency), delta: o.change.avg_ticket, note: t("services done per visit") },
               {
-                label: "VAT collected",
+                label: t("VAT collected"),
                 value: money(c.income.vat, currency),
                 note: c.income.without_vat_rate
-                  ? `${money(c.income.without_vat_rate, currency)} of payments have no VAT rate`
-                  : `products sold: ${money(c.income.items, currency)}`,
+                  ? t("{amount} of payments have no VAT rate", { amount: money(c.income.without_vat_rate, currency) })
+                  : t("products sold: {amount}", { amount: money(c.income.items, currency) }),
               },
               {
-                label: "Unpaid visits",
+                label: t("Unpaid visits"),
                 value: money(c.unpaid.amount, currency),
-                note: c.unpaid.count ? `${plural(c.unpaid.count, "visit")} (see list)` : "all paid",
+                note: c.unpaid.count ? `${plural(c.unpaid.count, "visit")} (${t("see list")})` : t("all paid"),
                 onClick: c.unpaid.count ? () => setTab("unpaid") : undefined,
               },
-              { label: "Cancelled", value: int(c.services.cancelled), delta: o.change.cancelled, goodWhenUp: false, note: `${money(c.services.cancelled_value, currency)} not earned` },
+              { label: t("Cancellations"), value: int(c.services.cancelled), delta: o.change.cancelled, goodWhenUp: false, note: t("{amount} not earned", { amount: money(c.services.cancelled_value, currency) }) },
             ]}
           />
         </div>
@@ -274,29 +278,29 @@ function AdminReports({ session }) {
 
       {days.data && <DailyChart days={days.data} currency={currency} />}
 
-      <nav className="rp-tabs" role="tablist" aria-label="Report details">
+      <nav className="rp-tabs" role="tablist" aria-label={t("Report details")}>
         {tabs.map((k) => (
           <button key={k} role="tab" type="button" aria-selected={tab === k} className={tab === k ? "is-active" : ""} onClick={() => setTab(k)}>
-            {TABS[k].label}
+            {t(TABS[k].label)}
           </button>
         ))}
       </nav>
 
       <section role="tabpanel" className={table.loading ? "rp-stale" : ""}>
-        <h2 className="rp-print-only rp-print-section">{TABS[tab].label}</h2>
+        <h2 className="rp-print-only rp-print-section">{t(TABS[tab].label)}</h2>
         {table.error && <p className="rp-error" role="alert">{table.error}</p>}
-        {table.data && <DataTable columns={TABS[tab].columns} rows={table.data} currency={currency} empty={TABS[tab].empty} />}
+        {table.data && <DataTable columns={TABS[tab].columns} rows={table.data} currency={currency} empty={TABS[tab].empty && t(TABS[tab].empty)} />}
       </section>
 
       <p className="rp-footnote">
-        Money received counts payments by the date they were paid. Services done counts completed visits by the visit date,
-        at the price set when the visit was booked. Amounts without VAT exclude the VAT contained in each payment.
+        {t("Money received counts payments by the date they were paid. Services done counts completed visits by the visit date, at the price set when the visit was booked. Amounts without VAT exclude the VAT contained in each payment.")}
       </p>
     </div>
   );
 }
 
 function MasterReports() {
+  const { t } = useT();
   const [preset, setPreset] = useState("month");
   const [period, setPeriod] = useState(() => presetPeriod("month"));
   const me = useAsync(() => getMyFigures(period), `${period.from}|${period.to}`);
@@ -307,9 +311,9 @@ function MasterReports() {
 
   return (
     <div className="rp">
-      <PrintHeader company={company} branch={getSession()?.currentTenant?.name} title={`Results: ${d?.master?.name || "my results"}`} period={periodLabel(period)} />
+      <PrintHeader company={company} branch={getSession()?.currentTenant?.name} title={`${t("Results")}: ${d?.master?.name || t("my results")}`} period={periodLabel(period)} />
       <Header
-        title="My results"
+        title={t("My results")}
         subtitle={periodLabel(period)}
         preset={preset}
         period={period}
@@ -323,12 +327,12 @@ function MasterReports() {
         <div className={me.loading ? "rp-stale" : ""}>
           <FigureRow
             items={[
-              { label: "Money received", value: money(c.income.gross, currency), delta: d.change.income_gross },
-              { label: "Visits completed", value: int(c.services.completed), delta: d.change.completed, note: `${hours(c.services.hours)} of work` },
-              { label: "Services done (value)", value: money(c.services.rendered_value, currency), delta: d.change.rendered_value },
-              { label: "Average ticket", value: money(c.avg_ticket, currency), delta: d.change.avg_ticket },
-              { label: "My commission", value: money(c.margin.commissions, currency), note: "estimated" },
-              { label: "Cancelled", value: int(c.services.cancelled), delta: d.change.cancelled, goodWhenUp: false },
+              { label: t("Money received"), value: money(c.income.gross, currency), delta: d.change.income_gross },
+              { label: t("Visits completed"), value: int(c.services.completed), delta: d.change.completed, note: t("{h} of work", { h: hours(c.services.hours) }) },
+              { label: t("Services done (value)"), value: money(c.services.rendered_value, currency), delta: d.change.rendered_value },
+              { label: t("Average ticket"), value: money(c.avg_ticket, currency), delta: d.change.avg_ticket },
+              { label: t("My commission"), value: money(c.margin.commissions, currency), note: "estimated" },
+              { label: t("Cancellations"), value: int(c.services.cancelled), delta: d.change.cancelled, goodWhenUp: false },
             ]}
           />
           <DailyChart days={d.days} currency={currency} />

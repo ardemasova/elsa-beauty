@@ -67,7 +67,7 @@ async function snapshot() {
     await client.query(`ALTER SCHEMA ${quoteIdent(building)} RENAME TO ${quoteIdent(TEMPLATE)}`);
     await client.query("COMMIT");
 
-    console.log(`✅ Demo template "${TEMPLATE}" created from "${from}". Contents:`);
+    console.log(`Demo template "${TEMPLATE}" created from "${from}". Contents:`);
     for (const t of [...CATALOG, "masters", "clients", "appointments", "payments"]) {
       const { rows } = await client.query(`SELECT count(*)::int AS n FROM ${quoteIdent(TEMPLATE)}.${t}`);
       console.log(`   ${t.padEnd(13)} ${rows[0].n}`);
@@ -133,7 +133,7 @@ async function splitUsers() {
       throw new Error(`${u.email}: ${err.message} (this user was left unchanged)`);
     }
   }
-  console.log(`✅ ${users.length} demo user(s) now have their own private demo.`);
+  console.log(`${users.length} demo user(s) now have their own private demo.`);
 }
 
 (async () => {
@@ -146,7 +146,7 @@ async function splitUsers() {
       process.exitCode = 1;
     }
   } catch (err) {
-    console.error("❌", err.message);
+    console.error("", err.message);
     process.exitCode = 1;
   } finally {
     await pool.end();

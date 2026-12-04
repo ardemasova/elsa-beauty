@@ -1,5 +1,5 @@
 :root {
-  --nav-bg: #005067;
+  --nav-bg: var(--brand);
 }
 
 .users-header-row {

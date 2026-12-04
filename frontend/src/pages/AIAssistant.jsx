@@ -6,6 +6,7 @@ import ScheduleInsights from "../components/ai/ScheduleInsights";
 import aiIcon from "../assets/icons/AIicon.png";
 import { getSession } from "../auth/session";
 import "./AIAssistant.css";
+import { useT } from "../i18n";
 
 function decodeToken(token) {
   if (!token) return null;
@@ -17,6 +18,7 @@ function decodeToken(token) {
 }
 
 export default function AIAssistant() {
+  const { t } = useT();
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
   const tokenPayload = useMemo(() => decodeToken(token), [token]);
@@ -42,9 +44,9 @@ export default function AIAssistant() {
     return (
       <div className="ai-assistant-container">
         <div className="ai-upgrade">
-          <h1>AI Assistant</h1>
-          <p>The AI assistant is part of the Pro and Enterprise plans. It summarises your figures in plain language, explains what changed and answers questions about your salon.</p>
-          <a className="ai-upgrade__btn" href="https://elsaerp.com/?topic=upgrade&plan=pro#contact" target="_blank" rel="noreferrer">Ask to switch to Pro</a>
+          <h1>{t("AI Assistant")}</h1>
+          <p>{t("The AI assistant is part of the Pro and Enterprise plans. It summarises your figures in plain language, explains what changed and answers questions about your salon.")}</p>
+          <a className="ai-upgrade__btn" href="https://elsaerp.com/?topic=upgrade&plan=pro#contact" target="_blank" rel="noreferrer">{t("Ask to switch to Pro")}</a>
         </div>
       </div>
     );
@@ -55,10 +57,10 @@ export default function AIAssistant() {
       {/* Header with background image like other pages */}
       <div className="ai-header">
         <div className="ai-header-left">
-          <img className="ai-icon-img" src={aiIcon} alt="AI" />
+          <img className="ai-icon-img" src={aiIcon} alt={t("AI")} />
           <div className="ai-title-section">
-            <h1>AI Assistant</h1>
-            <p className="ai-subtitle">Get intelligent insights about your business using AI analysis</p>
+            <h1>{t("AI Assistant")}</h1>
+            <p className="ai-subtitle">{t("Get intelligent insights about your business using AI analysis")}</p>
           </div>
         </div>
       </div>
@@ -70,7 +72,7 @@ export default function AIAssistant() {
           onClick={() => setActiveTab("report-analysis")}
           type="button"
         >
-          📊 <span className="tab-label">Report Analysis</span>
+           <span className="tab-label">{t("Report Analysis")}</span>
         </button>
 
         {isAdmin && (
@@ -79,7 +81,7 @@ export default function AIAssistant() {
             onClick={() => setActiveTab("admin-assistant")}
             type="button"
           >
-            💬 <span className="tab-label">Admin Assistant</span>
+             <span className="tab-label">{t("Admin Assistant")}</span>
           </button>
         )}
 
@@ -88,7 +90,7 @@ export default function AIAssistant() {
           onClick={() => setActiveTab("schedule-insights")}
           type="button"
         >
-          📅 <span className="tab-label">Schedule Insights</span>
+           <span className="tab-label">{t("Schedule Insights")}</span>
         </button>
       </div>
 

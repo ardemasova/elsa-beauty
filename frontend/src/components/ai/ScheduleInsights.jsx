@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { getScheduleInsights } from "../../api/reportsApi";
 import "./ScheduleInsights.css";
+import { useT } from "../../i18n";
 
 export default function ScheduleInsights({ token }) {
+  const { t } = useT();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [insights, setInsights] = useState(null);
@@ -40,7 +42,7 @@ export default function ScheduleInsights({ token }) {
       setInsights(data);
     } catch (err) {
       console.error("Failed to generate insights:", err);
-      setError(err.message || "Failed to generate schedule insights");
+      setError(t(err.message) || t("Failed to generate schedule insights"));
     } finally {
       setLoading(false);
     }
@@ -50,14 +52,14 @@ export default function ScheduleInsights({ token }) {
     <div className="schedule-insights">
       {/* Control Panel */}
       <div className="control-panel">
-        <h2>📅 Schedule Insights</h2>
+        <h2> {t("Schedule Insights")}</h2>
         <p className="control-subtitle">
-          AI analysis of master availability and service recommendations
+          {t("AI analysis of master availability and service recommendations")}
         </p>
         <div className="control-form">
           <div className="date-group">
             <div className="date-field">
-              <label>From Date</label>
+              <label>{t("From Date")}</label>
               <input
                 type="date"
                 name="from"
@@ -68,7 +70,7 @@ export default function ScheduleInsights({ token }) {
             </div>
             <div className="date-separator">→</div>
             <div className="date-field">
-              <label>To Date</label>
+              <label>{t("To Date")}</label>
               <input
                 type="date"
                 name="to"
@@ -86,13 +88,12 @@ export default function ScheduleInsights({ token }) {
           >
             {loading ? (
               <>
-                <span className="spinner">⏳</span>
-                Analyzing...
+                <span className="spinner"></span>
+                {t("Analyzing...")}
               </>
             ) : (
               <>
-                <span className="rocket">🚀</span>
-                Generate Insights
+                {t("Generate Insights")}
               </>
             )}
           </button>
@@ -102,9 +103,8 @@ export default function ScheduleInsights({ token }) {
       {/* Error Message */}
       {error && (
         <div className="error-message">
-          <span className="error-icon">⚠️</span>
           <div>
-            <strong>Error</strong>
+            <strong>{t("Error")}</strong>
             <p>{error}</p>
           </div>
         </div>
@@ -117,8 +117,7 @@ export default function ScheduleInsights({ token }) {
           {insights.masterInsights && insights.masterInsights.length > 0 && (
             <div className="insights-section">
               <h3>
-                <span className="section-icon">👥</span>
-                Master Availability
+                {t("Master Availability")}
               </h3>
               <div className="masters-grid">
                 {insights.masterInsights.map((master, idx) => (
@@ -132,15 +131,15 @@ export default function ScheduleInsights({ token }) {
 
                     <div className="master-stats">
                       <div className="stat">
-                        <span className="stat-label">Appointments</span>
+                        <span className="stat-label">{t("Appointments")}</span>
                         <span className="stat-value">{master.totalAppointments}</span>
                       </div>
                       <div className="stat">
-                        <span className="stat-label">Cancellations</span>
+                        <span className="stat-label">{t("Cancellations")}</span>
                         <span className="stat-value error">{master.cancelledCount}</span>
                       </div>
                       <div className="stat">
-                        <span className="stat-label">Avg Duration</span>
+                        <span className="stat-label">{t("Avg Duration")}</span>
                         <span className="stat-value">{master.avgDurationMin}m</span>
                       </div>
                     </div>
@@ -148,7 +147,7 @@ export default function ScheduleInsights({ token }) {
                     {/* Best Days */}
                     {master.bestDays && master.bestDays.length > 0 && (
                       <div className="best-days">
-                        <p className="days-label">💪 Best Days:</p>
+                        <p className="days-label"> {t("Best Days:")}</p>
                         <div className="days-list">
                           {master.bestDays.map((day, i) => (
                             <span key={i} className="day-badge">{day}</span>
@@ -160,7 +159,7 @@ export default function ScheduleInsights({ token }) {
                     {/* Slow Days */}
                     {master.slowDays && master.slowDays.length > 0 && (
                       <div className="slow-days">
-                        <p className="days-label">📉 Slow Days:</p>
+                        <p className="days-label"> {t("Slow Days:")}</p>
                         <div className="days-list">
                           {master.slowDays.map((day, i) => (
                             <span key={i} className="day-badge slow">{day}</span>
@@ -172,7 +171,7 @@ export default function ScheduleInsights({ token }) {
                     {/* Recommendations */}
                     {master.recommendations && (
                       <div className="recommendations">
-                        <p className="rec-label">💡 Recommendation:</p>
+                        <p className="rec-label"> {t("Recommendation:")}</p>
                         <p className="rec-text">{master.recommendations}</p>
                       </div>
                     )}
@@ -186,17 +185,16 @@ export default function ScheduleInsights({ token }) {
           {insights.serviceDurationInsights && (
             <div className="insights-section">
               <h3>
-                <span className="section-icon">⏱️</span>
-                Service Duration Analysis
+                {t("Service Duration Analysis")}
               </h3>
               <div className="duration-insights">
                 <div className="duration-card">
-                  <h4>Most Popular Duration</h4>
+                  <h4>{t("Most Popular Duration")}</h4>
                   <div className="duration-stat">
                     <span className="duration-value">
                       {insights.serviceDurationInsights.mostPopularDuration}
                     </span>
-                    <span className="duration-label">minutes</span>
+                    <span className="duration-label">{t("minutes")}</span>
                   </div>
                   <p className="insight-text">
                     {insights.serviceDurationInsights.popularityReason}
@@ -204,7 +202,7 @@ export default function ScheduleInsights({ token }) {
                 </div>
 
                 <div className="duration-card">
-                  <h4>Recommended Services</h4>
+                  <h4>{t("Recommended Services")}</h4>
                   <div className="service-list">
                     {insights.serviceDurationInsights.recommendedServices?.map(
                       (service, idx) => (
@@ -224,8 +222,7 @@ export default function ScheduleInsights({ token }) {
           {insights.optimizationTips && insights.optimizationTips.length > 0 && (
             <div className="insights-section">
               <h3>
-                <span className="section-icon">🎯</span>
-                Optimization Tips
+                {t("Optimization Tips")}
               </h3>
               <div className="tips-list">
                 {insights.optimizationTips.map((tip, idx) => (
@@ -243,7 +240,7 @@ export default function ScheduleInsights({ token }) {
           {/* Period Info */}
           <div className="period-info">
             <p>
-              Analysis for period: <strong>{dateRange.from}</strong> to{" "}
+              {t("Analysis for period:")} <strong>{dateRange.from}</strong> to{" "}
               <strong>{dateRange.to}</strong>
             </p>
           </div>
@@ -253,11 +250,9 @@ export default function ScheduleInsights({ token }) {
       {/* Empty State */}
       {!loading && !insights && !error && (
         <div className="empty-state">
-          <div className="empty-icon">📅</div>
-          <p>Select a date range and click "Generate Insights"</p>
+          <p>{t("Select a date range and click “{button}”", { button: t("Generate Insights") })}</p>
           <p className="empty-subtitle">
-            AI will analyze your schedule and provide recommendations for optimizing
-            master availability
+            {t("AI will analyze your schedule and provide recommendations for optimizing master availability")}
           </p>
         </div>
       )}

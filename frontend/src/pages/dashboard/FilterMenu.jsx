@@ -1,10 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useT } from "../../i18n";
 
 /**
  * Multi-select filter: a button "Masters · 3 of 11" and a list with
  * checkboxes. selected = array of ids; an empty array means "all".
  */
 export default function FilterMenu({ label, items, selected, onChange, searchable }) {
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const box = useRef(null);
@@ -38,7 +40,7 @@ export default function FilterMenu({ label, items, selected, onChange, searchabl
     onChange(next.length === items.length ? [] : next);
   };
 
-  const summary = all ? `all ${items.length}` : `${selected.length} of ${items.length}`;
+  const summary = all ? t("all {n}", { n: items.length }) : t("{a} of {b}", { a: selected.length, b: items.length });
 
   return (
     <div className="fm" ref={box}>
@@ -57,16 +59,16 @@ export default function FilterMenu({ label, items, selected, onChange, searchabl
             <input
               className="fm-search"
               type="search"
-              placeholder="Search"
-              aria-label={`Search ${label.toLowerCase()}`}
+              placeholder={t("Search")}
+              aria-label={`${t("Search")}: ${label}`}
               value={q}
               onChange={(e) => setQ(e.target.value)}
               autoFocus
             />
           )}
           <div className="fm-actions">
-            <button type="button" onClick={() => onChange([])} disabled={all}>Select all</button>
-            {!all && <span className="fm-note">{selected.length} selected</span>}
+            <button type="button" onClick={() => onChange([])} disabled={all}>{t("Select all")}</button>
+            {!all && <span className="fm-note">{t("{n} selected", { n: selected.length })}</span>}
           </div>
           <div className="fm-list">
             {shown.map((it) => (
@@ -77,11 +79,11 @@ export default function FilterMenu({ label, items, selected, onChange, searchabl
                   <span>{it.name}</span>
                 </label>
                 <button type="button" className="fm-only" onClick={() => onChange([it.id])} aria-label={`Only ${it.name}`}>
-                  only
+                  {t("only")}
                 </button>
               </div>
             ))}
-            {!shown.length && <p className="fm-empty">Nothing found</p>}
+            {!shown.length && <p className="fm-empty">{t("Nothing found")}</p>}
           </div>
         </div>
       )}

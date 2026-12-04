@@ -8,6 +8,7 @@
  */
 const express = require("express");
 const { sendContactRequest, TOPICS } = require("../services/emailService");
+const { pickLanguage } = require("../services/mailText");
 
 const router = express.Router();
 const PLANS = ["standard", "pro", "enterprise"];
@@ -28,6 +29,7 @@ router.post("/", async (req, res) => {
     topic: TOPICS[b.topic] ? b.topic : "question",
     plan: PLANS.includes(b.plan) ? b.plan : "",
     message: clean(b.message, 3000),
+    language: pickLanguage(b.language, req.get("accept-language")),
   };
   if (data.name.length < 2) return res.status(400).json({ success: false, message: "Please enter your name" });
   if (!EMAIL_RE.test(data.email)) return res.status(400).json({ success: false, message: "Please enter a valid email" });

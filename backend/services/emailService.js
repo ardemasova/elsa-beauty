@@ -1,4 +1,5 @@
 const nodemailer = require('nodemailer');
+const { texts } = require('./mailText');
 
 // Namecheap Private Email over SMTP (STARTTLS). In tests and local development
 // MAIL_TRANSPORT=json: messages are built but nothing is sent.
@@ -44,10 +45,14 @@ function escapeHtml(v) {
   return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+/** Escape, then turn **bold** marks from mailText into <strong>. */
+const rich = (s) => escapeHtml(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+const plain = (s) => String(s).replace(/\*\*/g, '');
+
 /** Shared frame. Inline styles only: many mail clients drop <style> blocks. */
-function layout({ title, preheader, body }) {
+function layout({ title, preheader, body, tx = texts('en') }) {
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${tx.lang}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -67,7 +72,7 @@ function layout({ title, preheader, body }) {
         </td></tr>
         <tr><td style="padding:20px 32px;border-top:1px solid #e5e9eb;color:${MUTED};font-size:12px;">
           <p style="margin:0;">ELSA ERP · <a href="${SITE_URL}" style="color:${TEAL_2};text-decoration:none;">elsaerp.com</a> · <a href="mailto:${INFO_EMAIL}" style="color:${TEAL_2};text-decoration:none;">${INFO_EMAIL}</a></p>
-          <p style="margin:6px 0 0;">&copy; ${new Date().getFullYear()} ELSA ERP. All rights reserved.</p>
+          <p style="margin:6px 0 0;">&copy; ${new Date().getFullYear()} ELSA ERP. ${escapeHtml(tx('footerRights'))}</p>
         </td></tr>
       </table>
     </td></tr>
@@ -87,53 +92,55 @@ const field = (label, value) => `
 const upgradeUrl = (email, plan = 'pro') =>
   `${SITE_URL}/?topic=upgrade&plan=${encodeURIComponent(plan)}&email=${encodeURIComponent(email)}#contact`;
 
+const infoLink = `<a href="mailto:${INFO_EMAIL}" style="color:${TEAL_2};">${INFO_EMAIL}</a>`;
+
 // ---------------------------------------------------------------------------
+/** user: { email, name, language } */
 async function sendDemoAccessEmail(user, tempPassword) {
+  const tx = texts(user.language);
   const demoUrl = process.env.DEMO_URL || 'https://app.elsaerp.com';
   const body = `
-    <h1 style="margin:0 0 12px;font-size:22px;color:${TEAL};">Your demo is ready</h1>
-    <p style="margin:0 0 16px;">Hi ${escapeHtml(user.name)},</p>
-    <p style="margin:0 0 20px;">Thank you for trying ELSA ERP. Your own demo salon, filled with sample masters, clients, appointments and payments, is active for <strong>14 days</strong>.</p>
-    ${field('Login email', user.email)}
-    ${field('Password', tempPassword)}
-    <p style="margin:24px 0;text-align:center;">${button(demoUrl, 'Open your demo salon', TEAL)}</p>
-    <p style="margin:0 0 8px;font-weight:bold;color:${TEAL};">What to try first</p>
+    <h1 style="margin:0 0 12px;font-size:22px;color:${TEAL};">${escapeHtml(tx('accessTitle'))}</h1>
+    <p style="margin:0 0 16px;">${escapeHtml(tx('hi', { name: user.name }))}</p>
+    <p style="margin:0 0 20px;">${rich(tx('accessIntro'))}</p>
+    ${field(tx('loginEmail'), user.email)}
+    ${field(tx('password'), tempPassword)}
+    <p style="margin:24px 0;text-align:center;">${button(demoUrl, tx('openDemo'), TEAL)}</p>
+    <p style="margin:0 0 8px;font-weight:bold;color:${TEAL};">${escapeHtml(tx('tryFirst'))}</p>
     <ul style="margin:0 0 20px;padding-left:18px;color:${INK};">
-      <li>The dashboard: click a day or a master and watch the figures follow</li>
-      <li>The calendar by master: click an empty slot to book a visit</li>
-      <li>Take a payment, print the invoice, issue a refund</li>
-      <li>Reports: income, expenses and result, exported to PDF</li>
+      ${['try1', 'try2', 'try3', 'try4'].map((k) => `<li>${escapeHtml(tx(k))}</li>`).join('\n      ')}
     </ul>
-    <p style="margin:0 0 16px;">Change your password after the first login (menu, Change password).</p>
+    <p style="margin:0 0 16px;">${escapeHtml(tx('changePassword'))}</p>
     <div style="background:#f6eef1;border-radius:10px;padding:18px 20px;margin:24px 0;">
-      <p style="margin:0 0 6px;font-weight:bold;color:${INK};">Ready to use ELSA in your salon?</p>
-      <p style="margin:0 0 14px;color:${INK};">Choose a plan and we will switch your account over. You can keep your settings, masters and services, or start clean.</p>
-      ${button(upgradeUrl(user.email), 'Upgrade to a paid plan')}
+      <p style="margin:0 0 6px;font-weight:bold;color:${INK};">${escapeHtml(tx('readyTitle'))}</p>
+      <p style="margin:0 0 14px;color:${INK};">${escapeHtml(tx('readyText'))}</p>
+      ${button(upgradeUrl(user.email), tx('upgradeButton'))}
     </div>
-    <p style="margin:0;color:${MUTED};font-size:14px;">Questions? Write to <a href="mailto:${INFO_EMAIL}" style="color:${TEAL_2};">${INFO_EMAIL}</a>, we usually reply within 24 hours.</p>`;
+    <p style="margin:0;color:${MUTED};font-size:14px;">${escapeHtml(tx('questions', { email: '%EMAIL%' })).replace('%EMAIL%', infoLink)}</p>`;
 
   await transporter.sendMail({
     from: FROM(),
     to: user.email,
     replyTo: INFO_EMAIL,
-    subject: 'Your ELSA ERP demo is ready',
-    html: layout({ title: 'Your ELSA ERP demo is ready', preheader: 'Login details for your 14-day demo salon', body }),
-    text: `Hi ${user.name},
+    subject: tx('accessSubject'),
+    html: layout({ title: tx('accessSubject'), preheader: tx('accessPreheader'), body, tx }),
+    text: `${tx('hi', { name: user.name })}
 
-Your ELSA ERP demo salon is active for 14 days.
+${tx('accessTextActive')}
 
-Login email: ${user.email}
-Password: ${tempPassword}
-Open: ${demoUrl}
+${tx('loginEmail')}: ${user.email}
+${tx('password')}: ${tempPassword}
+${tx('open')}: ${demoUrl}
 
-Ready to use ELSA in your salon? Upgrade: ${upgradeUrl(user.email)}
-Questions: ${INFO_EMAIL}`,
+${tx('readyTitle')} ${tx('upgrade')}: ${upgradeUrl(user.email)}
+${tx('questionsShort')}: ${INFO_EMAIL}`,
   });
   console.log(`Demo email sent to ${user.email}`);
   return true;
 }
 
 // ---------------------------------------------------------------------------
+// Topic names for the message we receive (always English).
 const TOPICS = {
   question: 'General question',
   upgrade: 'Upgrade to a paid plan',
@@ -142,7 +149,10 @@ const TOPICS = {
   other: 'Other',
 };
 
-/** Contact form: one message to us (reply goes to the sender) and a copy to the sender. */
+/**
+ * Contact form: one message to us (in English, reply goes to the sender) and a
+ * copy to the sender in their language (req.language).
+ */
 async function sendContactRequest(req) {
   const topic = TOPICS[req.topic] || TOPICS.question;
   const rows = [
@@ -152,6 +162,7 @@ async function sendContactRequest(req) {
     ['Company / salon', req.company],
     ['Topic', topic],
     ['Plan', req.plan],
+    ['Language', req.language],
   ].filter(([, v]) => v);
 
   const table = rows
@@ -168,58 +179,64 @@ async function sendContactRequest(req) {
     text: `${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${req.message}`,
   });
 
+  const tx = texts(req.language);
   await transporter.sendMail({
     from: FROM(),
     to: req.email,
     replyTo: INFO_EMAIL,
-    subject: 'We received your message - ELSA ERP',
+    subject: tx('contactSubject'),
     html: layout({
-      title: 'We received your message',
-      preheader: 'We usually reply within 24 hours',
-      body: `<h1 style="margin:0 0 12px;font-size:20px;color:${TEAL};">Thank you, ${escapeHtml(req.name)}</h1>
-        <p style="margin:0 0 16px;">We received your message and usually reply within 24 hours on working days.</p>
-        <p style="margin:0 0 4px;color:${MUTED};font-size:13px;">Your message (${escapeHtml(topic)}):</p>${message}`,
+      title: tx('contactTitle'),
+      preheader: tx('contactPreheader'),
+      tx,
+      body: `<h1 style="margin:0 0 12px;font-size:20px;color:${TEAL};">${escapeHtml(tx('contactThanks', { name: req.name }))}</h1>
+        <p style="margin:0 0 16px;">${escapeHtml(tx('contactText'))}</p>
+        <p style="margin:0 0 4px;color:${MUTED};font-size:13px;">${escapeHtml(tx('contactYours', { topic: tx.topic(req.topic) }))}</p>${message}`,
     }),
-    text: `Thank you, ${req.name}. We received your message and usually reply within 24 hours.\n\n${req.message}`,
+    text: `${tx('contactThanks', { name: req.name })}. ${tx('contactText')}\n\n${req.message}`,
   });
 }
 
 // ---------------------------------------------------------------------------
-const longDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' });
+const longDate = (d, tx) => new Date(d).toLocaleDateString(tx.locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' });
 
-/** The 14 days are over: data kept until deleteOn, upgrade keeps everything. */
+/** The 14 days are over: data kept until deleteOn, upgrade keeps everything. user: { email, name, language } */
 async function sendDemoEndedEmail(user, deleteOn) {
+  const tx = texts(user.language);
+  const date = longDate(deleteOn, tx);
   const body = `
-    <h1 style="margin:0 0 12px;font-size:22px;color:${TEAL};">Your demo has ended</h1>
-    <p style="margin:0 0 16px;">Hi ${escapeHtml(user.name || '')},</p>
-    <p style="margin:0 0 16px;">Your 14-day ELSA ERP demo is over. Your demo salon and everything you entered are kept until <strong>${longDate(deleteOn)}</strong>.</p>
-    <p style="margin:0 0 20px;">Choose a plan and we will switch your account over, keeping your settings, masters and services. Need a few more days to decide? Ask us to extend the demo.</p>
-    <p style="margin:0 0 12px;">${button(upgradeUrl(user.email), 'Upgrade to a paid plan')}</p>
-    <p style="margin:0;"><a href="${SITE_URL}/?topic=demo&email=${encodeURIComponent(user.email)}#contact" style="color:${TEAL_2};">Ask for a longer demo</a></p>`;
+    <h1 style="margin:0 0 12px;font-size:22px;color:${TEAL};">${escapeHtml(tx('endedTitle'))}</h1>
+    <p style="margin:0 0 16px;">${escapeHtml(tx('hi', { name: user.name || '' }))}</p>
+    <p style="margin:0 0 16px;">${rich(tx('endedIntro', { date }))}</p>
+    <p style="margin:0 0 20px;">${escapeHtml(tx('endedChoose'))}</p>
+    <p style="margin:0 0 12px;">${button(upgradeUrl(user.email), tx('upgradeButton'))}</p>
+    <p style="margin:0;"><a href="${SITE_URL}/?topic=demo&email=${encodeURIComponent(user.email)}#contact" style="color:${TEAL_2};">${escapeHtml(tx('longerDemo'))}</a></p>`;
   await transporter.sendMail({
     from: FROM(),
     to: user.email,
     replyTo: INFO_EMAIL,
-    subject: 'Your ELSA ERP demo has ended',
-    html: layout({ title: 'Your demo has ended', preheader: `Your data is kept until ${longDate(deleteOn)}`, body }),
-    text: `Your 14-day ELSA ERP demo is over. Your demo salon is kept until ${longDate(deleteOn)}.\nUpgrade: ${upgradeUrl(user.email)}\nQuestions: ${INFO_EMAIL}`,
+    subject: tx('endedSubject'),
+    html: layout({ title: tx('endedTitle'), preheader: tx('endedPreheader', { date }), body, tx }),
+    text: `${plain(tx('endedIntro', { date }))}\n${tx('upgrade')}: ${upgradeUrl(user.email)}\n${tx('questionsShort')}: ${INFO_EMAIL}`,
   });
 }
 
 /** A few days before the demo salon is deleted. */
 async function sendDemoDeletionReminder(user, deleteOn) {
+  const tx = texts(user.language);
+  const date = longDate(deleteOn, tx);
   const body = `
-    <h1 style="margin:0 0 12px;font-size:22px;color:${TEAL};">Your demo salon will be deleted on ${longDate(deleteOn)}</h1>
-    <p style="margin:0 0 16px;">Hi ${escapeHtml(user.name || '')},</p>
-    <p style="margin:0 0 20px;">Your ELSA ERP demo ended a while ago. On ${longDate(deleteOn)} we will delete the demo salon and the login that goes with it. If you would like to keep working with ELSA, upgrade before then and nothing is lost.</p>
-    <p style="margin:0;">${button(upgradeUrl(user.email), 'Upgrade to a paid plan')}</p>`;
+    <h1 style="margin:0 0 12px;font-size:22px;color:${TEAL};">${escapeHtml(tx('deleteTitle', { date }))}</h1>
+    <p style="margin:0 0 16px;">${escapeHtml(tx('hi', { name: user.name || '' }))}</p>
+    <p style="margin:0 0 20px;">${escapeHtml(tx('deleteIntro', { date }))}</p>
+    <p style="margin:0;">${button(upgradeUrl(user.email), tx('upgradeButton'))}</p>`;
   await transporter.sendMail({
     from: FROM(),
     to: user.email,
     replyTo: INFO_EMAIL,
-    subject: `Your ELSA ERP demo will be deleted on ${longDate(deleteOn)}`,
-    html: layout({ title: 'Your demo salon will be deleted', preheader: 'Upgrade to keep your data', body }),
-    text: `Your demo salon will be deleted on ${longDate(deleteOn)}. Upgrade: ${upgradeUrl(user.email)}`,
+    subject: tx('deleteSubject', { date }),
+    html: layout({ title: tx('deleteTitle', { date }), preheader: tx('deletePreheader'), body, tx }),
+    text: `${tx('deleteIntro', { date })}\n${tx('upgrade')}: ${upgradeUrl(user.email)}`,
   });
 }
 

@@ -1,7 +1,7 @@
 :root {
-  --nav-bg: #005067;
-  --nav-accent: #03839a;
-  --nav-accent-2: #b96c86;
+  --nav-bg: var(--brand);
+  --nav-accent: var(--brand-2);
+  --nav-accent-2: var(--accent);
 
   --border: #e5e7eb;
   --text: #1f2937;
@@ -31,7 +31,7 @@
   padding: 24px;
   margin-bottom: 24px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  border-top: 4px solid rgba(3, 131, 154, 0.25);
+  border-top: 4px solid rgba(var(--brand-2-rgb), 0.25);
 
   /* background image */
   background: url("/background.png") center / cover no-repeat;
@@ -168,15 +168,15 @@
   border-radius: 14px;
   padding: 28px 32px;
 }
-.ai-upgrade h1 { margin: 0 0 12px; font-size: 24px; color: #005067; }
+.ai-upgrade h1 { margin: 0 0 12px; font-size: 24px; color: var(--brand); }
 .ai-upgrade p { margin: 0 0 20px; color: #4b5563; line-height: 1.6; }
 .ai-upgrade__btn {
   display: inline-block;
-  background: #b96c86;
+  background: var(--accent);
   color: #fff;
   text-decoration: none;
   padding: 10px 18px;
   border-radius: 8px;
   font-weight: 500;
 }
-.ai-upgrade__btn:hover { background: #a65e76; }
+.ai-upgrade__btn:hover { background: var(--accent-dark); }

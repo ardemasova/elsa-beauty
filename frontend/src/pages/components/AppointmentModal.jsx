@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { updateAppointment, deleteAppointment } from "../../api/api";
 import "./AppointmentModal.css";
+import { useT, getLocale } from "../../i18n";
 
 function decodeToken(token) {
   if (!token) return null;
@@ -12,6 +13,7 @@ function decodeToken(token) {
 }
 
 export default function AppointmentModal({ event, onClose, onUpdate }) {
+  const { t } = useT();
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -29,7 +31,7 @@ export default function AppointmentModal({ event, onClose, onUpdate }) {
   const price = parseFloat(data.servicePrice) || 0;
 
   const handleDelete = async () => {
-    if (!window.confirm("Delete this appointment?")) return;
+    if (!window.confirm(t("Delete this appointment?"))) return;
 
     setLoading(true);
     setError("");
@@ -39,7 +41,7 @@ export default function AppointmentModal({ event, onClose, onUpdate }) {
       onUpdate();
       onClose();
     } catch (err) {
-      setError(err.message || "Failed to delete appointment");
+      setError(t(err.message) || t("Failed to delete appointment"));
     } finally {
       setLoading(false);
     }
@@ -60,7 +62,7 @@ export default function AppointmentModal({ event, onClose, onUpdate }) {
       onUpdate();
       setIsEditing(false);
     } catch (err) {
-      setError(err.message || "Failed to update appointment");
+      setError(t(err.message) || t("Failed to update appointment"));
     } finally {
       setLoading(false);
     }
@@ -84,27 +86,27 @@ export default function AppointmentModal({ event, onClose, onUpdate }) {
 
         <div className="appointment-body">
           <div className="info-section">
-            <h3 className="section-title">Details</h3>
+            <h3 className="section-title">{t("Details")}</h3>
 
             <div className="info-row">
-              <span className="info-label">Master:</span>
+              <span className="info-label">{t("Master:")}</span>
               <span className="info-value">{data.masterName}</span>
             </div>
 
             <div className="info-row">
-              <span className="info-label">Client:</span>
+              <span className="info-label">{t("Client:")}</span>
               <span className="info-value">{data.clientName}</span>
             </div>
 
             <div className="info-row">
-              <span className="info-label">Service:</span>
+              <span className="info-label">{t("Service:")}</span>
               <span className="info-value">{data.serviceName}</span>
             </div>
 
             <div className="info-row">
-              <span className="info-label">Start Time:</span>
+              <span className="info-label">{t("Start Time:")}</span>
               <span className="info-value">
-                {startTime.toLocaleString("en-US", {
+                {startTime.toLocaleString(getLocale(), {
                   weekday: "short",
                   month: "short",
                   day: "numeric",
@@ -115,9 +117,9 @@ export default function AppointmentModal({ event, onClose, onUpdate }) {
             </div>
 
             <div className="info-row">
-              <span className="info-label">End Time:</span>
+              <span className="info-label">{t("End Time:")}</span>
               <span className="info-value">
-                {endTime.toLocaleString("en-US", {
+                {endTime.toLocaleString(getLocale(), {
                   weekday: "short",
                   month: "short",
                   day: "numeric",
@@ -128,12 +130,12 @@ export default function AppointmentModal({ event, onClose, onUpdate }) {
             </div>
 
             <div className="info-row">
-              <span className="info-label">Duration:</span>
+              <span className="info-label">{t("Duration:")}</span>
               <span className="info-value">{Math.round((endTime - startTime) / 60000)} min</span>
             </div>
 
             <div className="info-row">
-              <span className="info-label">Price:</span>
+              <span className="info-label">{t("Price:")}</span>
               <span className="info-value price">${price.toFixed(2)}</span>
             </div>
           </div>
@@ -142,7 +144,7 @@ export default function AppointmentModal({ event, onClose, onUpdate }) {
 
           {isEditing ? (
             <div className="info-section">
-              <h3 className="section-title">Edit Status</h3>
+              <h3 className="section-title">{t("Edit Status")}</h3>
 
               <div className="form-group">
                 <select
@@ -151,15 +153,15 @@ export default function AppointmentModal({ event, onClose, onUpdate }) {
                   disabled={loading}
                   className="status-select"
                 >
-                  <option value="planned">Planned</option>
-                  <option value="completed">Completed</option>
-                  <option value="cancelled">Cancelled</option>
+                  <option value="planned">{t("Planned")}</option>
+                  <option value="completed">{t("Completed")}</option>
+                  <option value="cancelled">{t("Cancelled")}</option>
                 </select>
               </div>
 
               <div className="modal-actions">
                 <button className="btn-save" onClick={handleStatusUpdate} disabled={loading}>
-                  {loading ? "Saving..." : "Save Status"}
+                  {loading ? t("Saving...") : t("Save Status")}
                 </button>
                 <button
                   className="btn-cancel"
@@ -169,24 +171,24 @@ export default function AppointmentModal({ event, onClose, onUpdate }) {
                   }}
                   disabled={loading}
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
               </div>
             </div>
           ) : (
             <div className="modal-actions">
               <button className="btn-edit" onClick={() => setIsEditing(true)} disabled={loading}>
-                Edit Status
+                {t("Edit Status")}
               </button>
 
               {canDelete && (
                 <button className="btn-delete" onClick={handleDelete} disabled={loading}>
-                  {loading ? "Deleting..." : "Delete"}
+                  {loading ? t("Deleting...") : t("Delete")}
                 </button>
               )}
 
               <button className="btn-close" onClick={onClose}>
-                Close
+                {t("Close")}
               </button>
             </div>
           )}

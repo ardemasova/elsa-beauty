@@ -1,10 +1,13 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { getInvoiceData, getCompanySettings } from "../api/invoiceApi";
+import { toAbsoluteUploadUrl } from "../api/uploadApi";
 import "./Invoice.css";
 import { money } from "./reports/format";
+import { useT } from "../i18n";
 
 export default function Invoice() {
+  const { t } = useT();
   const { paymentId } = useParams();
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
@@ -27,7 +30,7 @@ export default function Invoice() {
       setError("");
     } catch (err) {
       console.error("Failed to load invoice:", err);
-      setError(err.message || "Failed to load invoice");
+      setError(t(err.message) || t("Failed to load invoice"));
     } finally {
       setLoading(false);
     }
@@ -36,13 +39,13 @@ export default function Invoice() {
   const handlePrint = () => window.print();
   const handleBack = () => navigate("/payments");
 
-  if (loading) return <div className="invoice-loading">Loading invoice...</div>;
+  if (loading) return <div className="invoice-loading">{t("Loading invoice...")}</div>;
 
   if (error) {
     return (
       <div className="invoice-error">
         <p>{error}</p>
-        <button onClick={handleBack}>Back to Payments</button>
+        <button onClick={handleBack}>{t("Back to Payments")}</button>
       </div>
     );
   }
@@ -50,8 +53,8 @@ export default function Invoice() {
   if (!invoice || !company) {
     return (
       <div className="invoice-error">
-        <p>Invoice not found</p>
-        <button onClick={handleBack}>Back to Payments</button>
+        <p>{t("Invoice not found")}</p>
+        <button onClick={handleBack}>{t("Back to Payments")}</button>
       </div>
     );
   }
@@ -82,28 +85,28 @@ export default function Invoice() {
   const unitPriceExVat = qty !== 0 ? subtotalExVat / qty : subtotalExVat;
 
   // description resolved from appointment/item/expense
-  let description = "Payment";
+  let description = t("Payment");
   if (appointment) {
-    description = appointment.service_name || "Service";
+    description = appointment.service_name || t("Service");
   } else if (item) {
-    description = item.name || "Item";
+    description = item.name || t("Item");
   } else if (expense) {
-    description = expense.name || "Expense";
+    description = expense.name || t("Expense");
   }
 
   const formatMoney = (n) => money(n);
   const isCredit = payment.document_type === "credit_note";
-  const docTitle = isCredit ? "CREDIT NOTE" : payment.type === "incoming" ? "INVOICE" : "PAYMENT";
+  const docTitle = isCredit ? "CREDIT NOTE" : payment.type === "incoming" ? t("INVOICE") : t("PAYMENT");
   const docNumber = payment.document_number || String(payment.id).substring(0, 8).toUpperCase();
 
   return (
     <div className="invoice-container">
       <div className="invoice-toolbar">
         <button className="btn-secondary" onClick={handleBack}>
-          ← Back
+          ← {t("Back")}
         </button>
         <button className="btn-primary" onClick={handlePrint}>
-          🖨️ Print
+           {t("Print")}
         </button>
       </div>
 
@@ -112,30 +115,33 @@ export default function Invoice() {
           {/* Header */}
           <div className="invoice-header">
             <div className="company-info">
+              {company.logo_url && (
+                <img className="company-logo" src={toAbsoluteUploadUrl(company.logo_url)} alt={company.name || "Logo"} />
+              )}
               <h1 className="company-name">{company.name}</h1>
               {company.address && <p className="company-address">{company.address}</p>}
               {company.phone && <p className="company-phone">{company.phone}</p>}
               {company.email && <p className="company-email">{company.email}</p>}
-              {company.vat_number && <p className="company-vat">VAT: {company.vat_number}</p>}
+              {company.vat_number && <p className="company-vat">{t("VAT")}: {company.vat_number}</p>}
             </div>
 
             <div className="invoice-meta">
               <h2>{docTitle}</h2>
               <p>
-                <strong>{isCredit ? "Credit note no.:" : "Invoice no.:"}</strong> {docNumber}
+                <strong>{isCredit ? t("Credit note no.:") : t("Invoice no.:")}</strong> {docNumber}
               </p>
               {isCredit && payment.refund_of_number && (
                 <p>
-                  <strong>Corrects invoice:</strong> {payment.refund_of_number}
+                  <strong>{t("Corrects invoice:")}</strong> {payment.refund_of_number}
                 </p>
               )}
               {isCredit && payment.refund_of_date && (
                 <p>
-                  <strong>Invoice date:</strong> {new Date(payment.refund_of_date).toLocaleDateString("es-ES")}
+                  <strong>{t("Invoice date:")}</strong> {new Date(payment.refund_of_date).toLocaleDateString("es-ES")}
                 </p>
               )}
               <p>
-                <strong>Date:</strong> {new Date(payment.paid_at).toLocaleDateString("es-ES")}
+                <strong>{t("Date:")}</strong> {new Date(payment.paid_at).toLocaleDateString("es-ES")}
               </p>
             </div>
           </div>
@@ -143,7 +149,7 @@ export default function Invoice() {
           {/* Bill To */}
           <div className="invoice-section">
             <div className="bill-to">
-              <h3>{isCredit ? "Refund to" : "Bill To"}</h3>
+              <h3>{isCredit ? t("Refund to") : t("Bill To")}</h3>
               <p className="partner-name">{partner.name}</p>
               {partner.vat_number && <p>NIF: {partner.vat_number}</p>}
               {partner.address && <p>{partner.address}</p>}
@@ -153,7 +159,7 @@ export default function Invoice() {
 
             <div className="invoice-details">
               <div className="detail-item">
-                <span>{isCredit ? "Issue date:" : "Invoice Date:"}</span>
+                <span>{isCredit ? t("Issue date:") : t("Invoice Date:")}</span>
                 <strong>{new Date(payment.paid_at).toLocaleDateString("es-ES")}</strong>
               </div>
 
@@ -161,23 +167,23 @@ export default function Invoice() {
               {appointment && (
                 <>
                   <div className="detail-item">
-                    <span>Service Date:</span>
+                    <span>{t("Service Date:")}</span>
                     <strong>{new Date(appointment.start_time).toLocaleDateString("es-ES")}</strong>
                   </div>
                   <div className="detail-item">
-                    <span>Master:</span>
+                    <span>{t("Master:")}</span>
                     <strong>{appointment.master_name}</strong>
                   </div>
                 </>
               )}
 
               <div className="detail-item">
-                <span>Payment Method:</span>
-                <strong className="capitalize">{payment.method}</strong>
+                <span>{t("Payment Method:")}</span>
+                <strong className="capitalize">{payment.method ? t(payment.method[0].toUpperCase() + payment.method.slice(1)) : ""}</strong>
               </div>
 
               <div className="detail-item">
-                <span>VAT %:</span>
+                <span>{t("VAT %:")}</span>
                 <strong>{Number.isFinite(vatPercent) ? `${vatPercent}%` : "0%"}</strong>
               </div>
             </div>
@@ -188,18 +194,18 @@ export default function Invoice() {
             <table className="invoice-table">
               <thead>
                 <tr>
-                  <th>Description</th>
-                  <th>Qty</th>
-                  <th>Unit Price</th>
-                  <th>VAT</th>
-                  <th>Amount</th>
+                  <th>{t("Description")}</th>
+                  <th>{t("Qty")}</th>
+                  <th>{t("Unit Price")}</th>
+                  <th>{t("VAT")}</th>
+                  <th>{t("Amount")}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td>
                     {isCredit ? `Refund: ${description}` : description}
-                    {isCredit && payment.reason && <div className="invoice-reason">Reason: {payment.reason}</div>}
+                    {isCredit && payment.reason && <div className="invoice-reason">{t("Reason")}: {payment.reason}</div>}
                   </td>
                   <td className="text-center">{qty}</td>
                   <td className="text-right">{formatMoney(unitPriceExVat)}</td>
@@ -218,17 +224,17 @@ export default function Invoice() {
           <div className="invoice-section">
             <div className="invoice-totals">
               <div className="total-row">
-                <span>Subtotal (ex VAT):</span>
+                <span>{t("Subtotal (ex VAT):")}</span>
                 <strong>{formatMoney(subtotalExVat)}</strong>
               </div>
 
               <div className="total-row">
-                <span>VAT ({Number.isFinite(vatPercent) ? `${vatPercent}%` : "0%"}):</span>
+                <span>{t("VAT")} ({Number.isFinite(vatPercent) ? `${vatPercent}%` : "0%"}):</span>
                 <strong>{formatMoney(vatAmount)}</strong>
               </div>
 
               <div className="total-row total">
-                <span>{isCredit ? "Total refunded (incl VAT):" : "Total (incl VAT):"}</span>
+                <span>{isCredit ? t("Total refunded (incl VAT):") : t("Total (incl VAT):")}</span>
                 <strong>{formatMoney(totalInclVat)}</strong>
               </div>
             </div>
@@ -238,14 +244,14 @@ export default function Invoice() {
           <div className="invoice-footer">
             {isCredit ? (
               <p className="footer-note">
-                Credit note issued on {new Date(payment.paid_at).toLocaleDateString("es-ES")} correcting invoice {payment.refund_of_number}.
+                {t("Credit note issued on {date} correcting invoice {doc}.", { date: new Date(payment.paid_at).toLocaleDateString("es-ES"), doc: payment.refund_of_number })}
               </p>
             ) : (
               <>
-                <p>Thank you for your business!</p>
-                <p className="footer-note">Payment was received on {new Date(payment.paid_at).toLocaleDateString("es-ES")}</p>
+                <p>{t("Thank you for your business!")}</p>
+                <p className="footer-note">{t("Payment was received on {date}", { date: new Date(payment.paid_at).toLocaleDateString("es-ES") })}</p>
                 {payment.refunded > 0 && (
-                  <p className="footer-note">Refunded by credit note: {formatMoney(payment.refunded)}</p>
+                  <p className="footer-note">{t("Refunded by credit note")}: {formatMoney(payment.refunded)}</p>
                 )}
               </>
             )}

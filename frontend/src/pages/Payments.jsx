@@ -6,6 +6,8 @@ import { money } from "./reports/format";
 import { fetchClients, fetchAppointments, fetchItems, fetchServices, fetchExpenses, deletePayment } from "../api/api";
 import "./Payments.css";
 import { exportRowsToExcel } from "../utils/exportExcel";
+import { translate, useT, getLocale } from "../i18n";
+import Icon from "../components/Icon";
 
 const API_BASE = import.meta.env.VITE_API_URL || "/api";
 
@@ -26,6 +28,7 @@ async function vatFetch(path, token, options = {}) {
 }
 
 export default function Payments() {
+  const { t } = useT();
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
 
@@ -36,7 +39,7 @@ export default function Payments() {
   const [services, setServices] = useState([]);
   const [expenses, setExpenses] = useState([]);
 
-  // ✅ NEW: VAT
+  //  NEW: VAT
   const [vatRates, setVatRates] = useState([]);
 
   const [loading, setLoading] = useState(false);
@@ -59,7 +62,7 @@ export default function Payments() {
       loadAppointments();
       loadItems();
       loadServices();
-      loadVatRates(); // ✅ NEW
+      loadVatRates(); //  NEW
       if (activeTab === "outgoing") loadExpenses(); // Только для исходящих платежей
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -86,7 +89,7 @@ export default function Payments() {
       setError("");
     } catch (err) {
       console.error("Failed to load payments:", err);
-      setError(err.message || "Failed to load payments");
+      setError(t(err.message) || t("Failed to load payments"));
     } finally {
       setLoading(false);
     }
@@ -145,13 +148,13 @@ export default function Payments() {
       setError("");
     } catch (err) {
       console.error("Failed to delete payment:", err);
-      setError(err.message || "Failed to delete payment");
+      setError(t(err.message) || t("Failed to delete payment"));
     }
   };
 
   const getPartnerInfo = (partnerId) => {
     const partner = partners.find((p) => String(p.id) === String(partnerId));
-    return partner ? partner.name : "Unknown";
+    return partner ? partner.name : translate("Unknown");
   };
 
   const getPartnerType = (partnerId) => {
@@ -161,7 +164,7 @@ export default function Payments() {
 
   const getItemInfo = (itemId) => {
     const item = items.find((i) => String(i.id) === String(itemId));
-    return item ? item.name : "Unknown";
+    return item ? item.name : translate("Unknown");
   };
 
   const getAppointmentInfo = (appointmentId) => {
@@ -171,12 +174,12 @@ export default function Payments() {
     if (!apt) return null;
 
     const appointmentDate = new Date(apt.start_time);
-    const date = appointmentDate.toLocaleDateString("en-US", {
+    const date = appointmentDate.toLocaleDateString(getLocale(), {
       month: "short",
       day: "numeric",
       year: "numeric",
     });
-    const time = appointmentDate.toLocaleTimeString("en-US", {
+    const time = appointmentDate.toLocaleTimeString(getLocale(), {
       hour: "2-digit",
       minute: "2-digit",
       hour12: false,
@@ -185,7 +188,7 @@ export default function Payments() {
     return {
       date,
       time,
-      master: apt.master_name || "Unknown",
+      master: apt.master_name || t("Unknown"),
     };
   };
 
@@ -213,7 +216,7 @@ export default function Payments() {
     return typeof price === "string" ? parseFloat(price) : Number(price);
   };
 
-  // ✅ NEW: default VAT (percent) helper
+  //  NEW: default VAT (percent) helper
   const getDefaultVatPercent = () => {
     const def = vatRates.find((v) => v.is_default === "Y");
     return def?.percent ?? "";
@@ -221,7 +224,7 @@ export default function Payments() {
 
   const formatDate = (dateString) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", {
+    return date.toLocaleDateString(getLocale(), {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -272,7 +275,7 @@ export default function Payments() {
 
     const fileName = `payments_${activeTab}_${new Date().toISOString().slice(0, 10)}.xlsx`;
 
-    exportRowsToExcel(rows, "Payments", fileName).catch((e) => alert("Export failed: " + e.message));
+    exportRowsToExcel(rows, "Payments", fileName).catch((e) => alert(`${t("Export failed")}: ${e.message}`));
   };
 
   const handleCreate = async (values) => {
@@ -290,8 +293,7 @@ export default function Payments() {
       setLoading(false);
       setError(
         activeTab === "outgoing"
-          ? "Please select either an Appointment, Item, or Expense."
-          : "Please select either an Appointment or an Item."
+          ? t("Please select either an Appointment, Item, or Expense.") : t("Please select either an Appointment or an Item.")
       );
       return;
     }
@@ -309,7 +311,7 @@ export default function Payments() {
       setShowCreateModal(false);
       await loadPayments(activeTab);
     } catch (err) {
-      setError(err.message || "Failed to create payment");
+      setError(t(err.message) || t("Failed to create payment"));
     } finally {
       setLoading(false);
     }
@@ -329,8 +331,7 @@ export default function Payments() {
       setLoading(false);
       setError(
         activeTab === "outgoing"
-          ? "Please select either an Appointment, Item, or Expense."
-          : "Please select either an Appointment or an Item."
+          ? t("Please select either an Appointment, Item, or Expense.") : t("Please select either an Appointment or an Item.")
       );
       return;
     }
@@ -348,7 +349,7 @@ export default function Payments() {
       setEditingPayment(null);
       await loadPayments(activeTab);
     } catch (err) {
-      setError(err.message || "Failed to update payment");
+      setError(t(err.message) || t("Failed to update payment"));
     } finally {
       setLoading(false);
     }
@@ -357,15 +358,15 @@ export default function Payments() {
   return (
     <div className="payments-container">
       <div className="payments-header">
-        <h1>Invoices</h1>
+        <h1>{t("Invoices")}</h1>
 
         <div className="payments-header-actions">
           <button className="btn-primary" onClick={() => setShowCreateModal(true)}>
-            + New Payment
+            + {t("New Payment")}
           </button>
 
           <button className="btn-secondary" type="button" onClick={handleExportExcel} disabled={loading}>
-            Export to Excel
+            {t("Export to Excel")}
           </button>
         </div>
       </div>
@@ -373,13 +374,13 @@ export default function Payments() {
       {/* Tab Navigation */}
       <div className="payments-tabs">
         <button className={`tab ${activeTab === "incoming" ? "active" : ""}`} onClick={() => setActiveTab("incoming")}>
-          💰 Incoming
+           {t("Incoming")}
         </button>
         <button className={`tab ${activeTab === "outgoing" ? "active" : ""}`} onClick={() => setActiveTab("outgoing")}>
-          📤 Outgoing
+           {t("Outgoing")}
         </button>
         <button className={`tab ${activeTab === "all" ? "active" : ""}`} onClick={() => setActiveTab("all")}>
-          📊 All
+           {t("All")}
         </button>
       </div>
 
@@ -389,14 +390,14 @@ export default function Payments() {
       {deleteConfirm && (
         <div className="modal-overlay" onClick={() => setDeleteConfirm(null)}>
           <div className="confirm-dialog" onClick={(e) => e.stopPropagation()}>
-            <h3>Delete Payment?</h3>
-            <p>This action cannot be undone.</p>
+            <h3>{t("Delete Payment?")}</h3>
+            <p>{t("This action cannot be undone.")}</p>
             <div className="confirm-actions">
               <button className="btn-secondary" onClick={() => setDeleteConfirm(null)}>
-                Cancel
+                {t("Cancel")}
               </button>
               <button className="btn-danger" onClick={() => handleDelete(deleteConfirm)} disabled={loading}>
-                {loading ? "Deleting..." : "Delete"}
+                {loading ? t("Deleting...") : t("Delete")}
               </button>
             </div>
           </div>
@@ -406,21 +407,21 @@ export default function Payments() {
       {/* Table */}
       <div className="payments-table-wrapper">
         {loading ? (
-          <div className="loading">Loading payments...</div>
+          <div className="loading">{t("Loading payments...")}</div>
         ) : payments.length > 0 ? (
           <>
             <table className="payments-table">
               <thead>
                 <tr>
-                  <th>No.</th>
-                  <th>Partner</th>
-                  <th>Paid For</th>
-                  <th>Qty</th>
-                  <th>Amount (VAT incl.)</th>
-                  <th>VAT</th>
-                  <th>Method</th>
-                  <th>Paid At</th>
-                  <th>Actions</th>
+                  <th>{t("No.")}</th>
+                  <th>{t("Partner")}</th>
+                  <th>{t("Paid For")}</th>
+                  <th>{t("Qty")}</th>
+                  <th>{t("Amount (VAT incl.)")}</th>
+                  <th>{t("VAT")}</th>
+                  <th>{t("Method")}</th>
+                  <th>{t("Paid At")}</th>
+                  <th>{t("Actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -437,7 +438,7 @@ export default function Payments() {
                     paidFor = getExpenseInfo(payment.expense_id);
                   }
                   const isCredit = payment.document_type === "credit_note";
-                  if (isCredit) paidFor = `Credit note for ${payment.refund_of_number || "invoice"}${paidFor ? ` (${paidFor})` : ""}`;
+                  if (isCredit) paidFor = `${t("Credit note for {doc}", { doc: payment.refund_of_number || t("invoice") })}${paidFor ? ` (${paidFor})` : ""}`;
                   const refundable = Number(payment.amount) - Number(payment.refunded || 0);
                   const canRefund = isAdmin && payment.type === "incoming" && !isCredit && refundable > 0.004;
 
@@ -448,7 +449,7 @@ export default function Payments() {
                       <td className="cell-number">
                         {payment.document_number || "—"}
                         {Number(payment.refunded) > 0 && (
-                          <div className="refunded-note">refunded {money(payment.refunded)}</div>
+                          <div className="refunded-note">{t("refunded {amount}", { amount: money(payment.refunded) })}</div>
                         )}
                       </td>
                       <td className="cell-partner">
@@ -461,29 +462,29 @@ export default function Payments() {
                       <td className="cell-amount">{money(payment.amount)}</td>
                       <td className="cell-vat">{payment.vat_percent != null ? `${Number(payment.vat_percent)}%` : "-"}</td>
                       <td className="cell-method">
-                        <span className={`badge ${getMethodBadgeColor(payment.method)}`}>{payment.method}</span>
+                        <span className={`badge ${getMethodBadgeColor(payment.method)}`}>{t(payment.method ? payment.method[0].toUpperCase() + payment.method.slice(1) : "")}</span>
                       </td>
                       <td className="cell-paid-at">{formatDate(payment.paid_at)}</td>
                       <td className="cell-actions">
                         {!isCredit && (
-                          <button className="btn-icon" title="Edit" onClick={() => setEditingPayment(payment)} disabled={loading}>
-                            ✏️
+                          <button className="btn-icon" title={t("Edit")} onClick={() => setEditingPayment(payment)} disabled={loading}>
+                            <Icon name="edit" />
                           </button>
                         )}
                         <button
                           className="btn-icon btn-icon-danger"
-                          title="Delete"
+                          title={t("Delete")}
                           onClick={() => setDeleteConfirm(payment.id)}
                           disabled={loading}
                         >
-                          🗑️
+                          <Icon name="trash" />
                         </button>
-                        <button className="btn-icon" title={isCredit ? "View credit note" : "View invoice"} onClick={() => navigate(`/invoices/${payment.id}`)}>
-                          📄
+                        <button className="btn-icon" title={isCredit ? t("View credit note") : t("View invoice")} onClick={() => navigate(`/invoices/${payment.id}`)}>
+                          <Icon name="doc" />
                         </button>
                         {canRefund && (
-                          <button className="btn-icon" title="Refund: issue a credit note" onClick={() => setCreditFor({ ...payment, refundable })}>
-                            ↩️
+                          <button className="btn-icon" title={t("Refund: issue a credit note")} onClick={() => setCreditFor({ ...payment, refundable })}>
+                            <Icon name="refund" />
                           </button>
                         )}
                       </td>
@@ -494,14 +495,14 @@ export default function Payments() {
             </table>
 
             <div className="payments-summary">
-              <strong>Total {activeTab}: {money(getTotalAmount())}</strong>
+              <strong>{t(activeTab === "incoming" ? "Total incoming" : activeTab === "outgoing" ? "Total outgoing" : "Total")}: {money(getTotalAmount())}</strong>
             </div>
           </>
         ) : (
           <div className="empty-state">
-            <p>No {activeTab} payments yet</p>
+            <p>{t(activeTab === "incoming" ? "No incoming payments yet" : activeTab === "outgoing" ? "No outgoing payments yet" : "No payments yet")}</p>
             <button className="btn-primary" onClick={() => setShowCreateModal(true)}>
-              Create First Payment
+              {t("Create First Payment")}
             </button>
           </div>
         )}
@@ -522,7 +523,7 @@ export default function Payments() {
 
       {showCreateModal && (
         <PaymentModal
-          title="New Payment"
+          title={t("New Payment")}
           loading={loading}
           partners={partners}
           appointments={appointments}
@@ -545,7 +546,7 @@ export default function Payments() {
           }}
           onClose={() => setShowCreateModal(false)}
           onSubmit={(values) => handleCreate(values)}
-          submitLabel="Create"
+          submitLabel={t("Create")}
           getPartnerType={getPartnerType}
           getAppointmentPrice={getAppointmentPrice}
         />
@@ -554,7 +555,7 @@ export default function Payments() {
       {/* Edit */}
       {editingPayment && (
         <PaymentModal
-          title="Edit Payment"
+          title={t("Edit Payment")}
           loading={loading}
           partners={partners}
           appointments={appointments}
@@ -569,8 +570,7 @@ export default function Payments() {
               editingPayment.expense_id
                 ? "expense"
                 : editingPayment.item_id
-                ? "item"
-                : "appointment",
+                ? "item" : "appointment",
             appointment_id: editingPayment.appointment_id ? String(editingPayment.appointment_id) : "",
             item_id: editingPayment.item_id ? String(editingPayment.item_id) : "",
             expense_id: editingPayment.expense_id ? String(editingPayment.expense_id) : "",
@@ -585,7 +585,7 @@ export default function Payments() {
           }}
           onClose={() => setEditingPayment(null)}
           onSubmit={(values) => handleUpdate(editingPayment.id, values)}
-          submitLabel="Save"
+          submitLabel={t("Save")}
           getPartnerType={getPartnerType}
           getAppointmentPrice={getAppointmentPrice}
         />
@@ -611,6 +611,7 @@ function PaymentModal({
   activeTab,
   getAppointmentPrice,
 }) {
+  const { t } = useT();
   const [partnerId, setPartnerId] = useState(initialValues.partner_id);
   const [linkType, setLinkType] = useState(initialValues.link_type || "appointment");
   const [appointmentId, setAppointmentId] = useState(initialValues.appointment_id);
@@ -726,9 +727,9 @@ function PaymentModal({
         <h3>{title}</h3>
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label>Partner *</label>
+            <label>{t("Partner *")}</label>
             <select value={partnerId} onChange={(e) => setPartnerId(e.target.value)} required disabled={loading}>
-              <option value="">Select a partner</option>
+              <option value="">{t("Select a partner")}</option>
               {filteredPartners.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -737,26 +738,26 @@ function PaymentModal({
             </select>
           </div>
           <div className="form-group">
-            <label>Payment Type</label>
+            <label>{t("Payment Type")}</label>
             <select value={type} disabled className="disabled-field">
-              <option value="incoming">Incoming</option>
-              <option value="outgoing">Outgoing</option>
+              <option value="incoming">{t("Incoming")}</option>
+              <option value="outgoing">{t("Outgoing")}</option>
             </select>
           </div>
           <div className="form-group">
-            <label>Link to *</label>
+            <label>{t("Link to *")}</label>
             <select value={linkType} onChange={(e) => setLinkType(e.target.value)} disabled={loading}>
-              <option value="appointment">Appointment</option>
-              <option value="item">Item</option>
+              <option value="appointment">{t("Appointment")}</option>
+              <option value="item">{t("Item")}</option>
               {activeTab === "outgoing" && expenses.length > 0 && (
-                <option value="expense">Expense</option>
+                <option value="expense">{t("Expense")}</option>
               )}
             </select>
           </div>
 
           {linkType === "appointment" && (
             <div className="form-group">
-              <label>Appointment *</label>
+              <label>{t("Appointment *")}</label>
               <select
                 value={appointmentId}
                 onChange={(e) => {
@@ -766,17 +767,17 @@ function PaymentModal({
                 required
                 disabled={loading || !partnerId}
               >
-                <option value="">Select appointment</option>
+                <option value="">{t("Select appointment")}</option>
                 {filteredAppointments.map((apt) => (
                   <option key={apt.id} value={apt.id}>
-                    {apt.master_name} - {new Date(apt.start_time).toLocaleDateString()}{" "}
-                    {new Date(apt.start_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    {apt.master_name} - {new Date(apt.start_time).toLocaleDateString(getLocale())}{" "}
+                    {new Date(apt.start_time).toLocaleTimeString(getLocale(), { hour: "2-digit", minute: "2-digit" })}
                   </option>
                 ))}
               </select>
               {partnerId && filteredAppointments.length === 0 && (
                 <p style={{ marginTop: 8, color: "#6b7280", fontWeight: 600, fontSize: 13 }}>
-                  No appointments found for this partner.
+                  {t("No appointments found for this partner.")}
                 </p>
               )}
             </div>
@@ -785,9 +786,9 @@ function PaymentModal({
           {linkType === "item" && (
             <>
               <div className="form-group">
-                <label>Item *</label>
+                <label>{t("Item *")}</label>
                 <select value={itemId} onChange={(e) => setItemId(e.target.value)} required disabled={loading}>
-                  <option value="">Select item</option>
+                  <option value="">{t("Select item")}</option>
                   {items.map((it) => (
                     <option key={it.id} value={it.id}>
                       {it.name}
@@ -796,7 +797,7 @@ function PaymentModal({
                 </select>
               </div>
               <div className="form-group">
-                <label>Qty *</label>
+                <label>{t("Qty *")}</label>
                 <input
                   type="number"
                   min="1"
@@ -812,9 +813,9 @@ function PaymentModal({
 
           {linkType === "expense" && (
             <div className="form-group">
-              <label>Expense *</label>
+              <label>{t("Expense *")}</label>
               <select value={expenseId} onChange={(e) => setExpenseId(e.target.value)} required disabled={loading}>
-                <option value="">Select expense</option>
+                <option value="">{t("Select expense")}</option>
                 {expenses.map((exp) => (
                   <option key={exp.id} value={exp.id}>
                     {exp.name}
@@ -825,16 +826,16 @@ function PaymentModal({
           )}
 
           <div className="form-group">
-            <label>VAT *</label>
+            <label>{t("VAT *")}</label>
             <select value={vatPercent} onChange={(e) => setVatPercent(e.target.value)} required disabled={loading}>
               {vatRates.length === 0 ? (
-                <option value="">No VAT rates</option>
+                <option value="">{t("No VAT rates")}</option>
               ) : (
                 <>
-                  <option value="">Select VAT</option>
+                  <option value="">{t("Select VAT")}</option>
                   {vatRates.map((v) => (
                     <option key={v.id} value={String(v.percent)}>
-                      {v.percent}%{v.is_default === "Y" ? " (default)" : ""}
+                      {v.percent}%{v.is_default === "Y" ? t(" (default)") : ""}
                     </option>
                   ))}
                 </>
@@ -842,7 +843,7 @@ function PaymentModal({
             </select>
           </div>
           <div className="form-group">
-            <label>Amount (VAT incl.)</label>
+            <label>{t("Amount (VAT incl.)")}</label>
             <input
               type="number"
               step="0.01"
@@ -857,18 +858,18 @@ function PaymentModal({
             />
           </div>
           <div className="form-group">
-            <label>Method *</label>
+            <label>{t("Method *")}</label>
             <select value={method} onChange={(e) => setMethod(e.target.value)} required disabled={loading}>
-              <option value="card">Card</option>
-              <option value="cash">Cash</option>
+              <option value="card">{t("Card")}</option>
+              <option value="cash">{t("Cash")}</option>
             </select>
           </div>
           <div className="modal-actions">
             <button type="submit" disabled={loading || !canSubmit}>
-              {loading ? "Saving..." : submitLabel}
+              {loading ? t("Saving...") : submitLabel}
             </button>
             <button type="button" className="secondary" onClick={onClose} disabled={loading}>
-              Cancel
+              {t("Cancel")}
             </button>
           </div>
         </form>
@@ -878,6 +879,7 @@ function PaymentModal({
 }
 /** Refund all or part of a customer invoice by issuing a credit note. */
 function CreditNoteModal({ payment, token, onClose, onDone }) {
+  const { t } = useT();
   const [amount, setAmount] = useState(Number(payment.refundable).toFixed(2));
   const [method, setMethod] = useState(payment.method === "Cash" ? "Cash" : "Card");
   const [reason, setReason] = useState("");
@@ -900,33 +902,33 @@ function CreditNoteModal({ payment, token, onClose, onDone }) {
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-        <h3>Refund invoice {payment.document_number}</h3>
+        <h3>{t("Refund invoice {doc}", { doc: payment.document_number })}</h3>
         <p className="muted" style={{ marginBottom: 12 }}>
-          A credit note with its own number is issued. It lowers income in the month it is issued.
+          {t("A credit note with its own number is issued. It lowers income in the month it is issued.")}
           Up to {money(payment.refundable)} can be refunded.
         </p>
         <form onSubmit={submit}>
           {error && <p className="error-message">{error}</p>}
           <div className="form-group">
-            <label>Amount to refund (VAT incl.)</label>
+            <label>{t("Amount to refund (VAT incl.)")}</label>
             <input type="number" min="0.01" step="0.01" max={payment.refundable} value={amount}
                    onChange={(e) => setAmount(e.target.value)} required disabled={busy} />
           </div>
           <div className="form-group">
-            <label>Refunded by</label>
+            <label>{t("Refunded by")}</label>
             <select value={method} onChange={(e) => setMethod(e.target.value)} disabled={busy}>
-              <option value="Card">Card</option>
-              <option value="Cash">Cash</option>
+              <option value="Card">{t("Card")}</option>
+              <option value="Cash">{t("Cash")}</option>
             </select>
           </div>
           <div className="form-group">
-            <label>Reason (printed on the credit note)</label>
+            <label>{t("Reason (printed on the credit note)")}</label>
             <input type="text" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)}
-                   placeholder="e.g. Appointment cancelled, deposit returned" required disabled={busy} />
+                   placeholder={t("e.g. Appointment cancelled, deposit returned")} required disabled={busy} />
           </div>
           <div className="modal-actions">
-            <button type="submit" disabled={busy}>{busy ? "Issuing..." : "Issue credit note"}</button>
-            <button type="button" className="secondary" onClick={onClose} disabled={busy}>Cancel</button>
+            <button type="submit" disabled={busy}>{busy ? t("Issuing...") : t("Issue credit note")}</button>
+            <button type="button" className="secondary" onClick={onClose} disabled={busy}>{t("Cancel")}</button>
           </div>
         </form>
       </div>

@@ -361,8 +361,13 @@ test("demo: own details only, no products, 14 days, then blocked, emailed and de
   await db.query(`INSERT INTO salon_demo.items (name, price, cost, unit, stock_qty) VALUES ('Shampoo', 10, 4, 'pcs', 5)`);
   execFileSync(process.execPath, [path.join(__dirname, "..", "scripts", "demo-template.js"), "snapshot", "--from", "salon_demo", "--include-sample-data"], { env: process.env, stdio: "pipe" });
 
-  const r = await api("POST", "/api/demo-register", { body: { email: "trial@test.com", name: "Trial", phone: "+34 600 111 222" } });
+  const r = await api("POST", "/api/demo-register", {
+    body: { email: "trial@test.com", name: "Trial", phone: "+34 600 111 222" },
+    headers: { "Accept-Language": "es-ES,es;q=0.9,en;q=0.8" },
+  });
   assert.equal(r.status, 201, JSON.stringify(r.data));
+  // the browser's language becomes the new login's language (and the email's)
+  assert.equal((await db.query(`SELECT language FROM public.users WHERE email = 'trial@test.com'`)).rows[0].language, "es");
   const acc = (await db.query(
     `SELECT a.id, a.demo_expires_at, t.schema_name FROM public.accounts a JOIN public.tenants t ON t.account_id = a.id
        JOIN public.users u ON u.account_id = a.id WHERE u.email = 'trial@test.com'`
@@ -533,4 +538,42 @@ test("split-users gives remaining shared-demo users their own demo, keeping thei
   // the admin who stayed cannot see the moved user any more
   const list = await api("GET", "/api/users", { token: adminToken });
   assert.ok(!list.data.some((u) => u.email === before.rows[0].email));
+});
+
+// --- Languages and branding -------------------------------------------------------
+
+test("each user keeps their own interface language", async () => {
+  const bad = await api("PUT", "/api/auth/language", { token: masterToken, body: { language: "de" } });
+  assert.equal(bad.status, 400);
+  const ok = await api("PUT", "/api/auth/language", { token: masterToken, body: { language: "ru" } });
+  assert.equal(ok.status, 200, JSON.stringify(ok.data));
+  const me = await login("master@demo.com");
+  assert.equal(me.user.language, "ru");
+  assert.equal((await login("admin@demo.com")).user.language, "en");
+  await api("PUT", "/api/auth/language", { token: masterToken, body: { language: "en" } });
+});
+
+test("emails are written in the person's language", () => {
+  const { texts, pickLanguage } = require("../services/mailText");
+  assert.equal(pickLanguage(undefined, "ru-RU,ru;q=0.9"), "ru");
+  assert.equal(pickLanguage("xx", "de-DE"), "en");
+  assert.equal(pickLanguage("es", "ru"), "es");
+  assert.equal(texts("es")("hi", { name: "Ana" }), "Hola, Ana:");
+  assert.equal(texts("fr")("accessTitle"), "Your demo is ready");
+});
+
+test("branch colours and logo: admin sets them, masters cannot", async () => {
+  const URL = "/api/settings/company";
+  const name = (await api("GET", URL, { token: adminToken })).data.name || "Salon";
+  const bad = await api("PUT", URL, { token: adminToken, body: { name, theme: "rainbow" } });
+  assert.equal(bad.status, 400);
+  const set = await api("PUT", URL, { token: adminToken, body: { name, theme: "plum" } });
+  assert.equal(set.status, 200, JSON.stringify(set.data));
+  const got = await api("GET", URL, { token: masterToken });
+  assert.equal(got.status, 200);
+  assert.equal(got.data.theme, "plum");
+  assert.ok("logo_url" in got.data);
+  const master = await api("PUT", URL, { token: masterToken, body: { name, theme: "teal" } });
+  assert.equal(master.status, 403);
+  await api("PUT", URL, { token: adminToken, body: { name, theme: "teal" } });
 });

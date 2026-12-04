@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { count, euro, pct } from "../dashboard/format";
 import { addDays, isoDay, mondayOf, parseDay } from "../dashboard/period";
-import { hexToRgba } from "./util";
+import { getLocale, useT } from "../../i18n";
 
 /*
  * Calendar views built for a salon:
@@ -20,7 +20,7 @@ const toMin = (hhmm) => {
   return h * 60 + (m || 0);
 };
 const minutesOfDay = (d) => d.getHours() * 60 + d.getMinutes();
-const timeText = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const timeText = (d) => d.toLocaleTimeString(getLocale(), { hour: "2-digit", minute: "2-digit" });
 const isDayOff = (a) => !a.client_id && !a.client_name && /day ?off/i.test(a.service_name || "");
 
 /** Visible hours: opening hours, widened to fit anything booked outside them. */
@@ -82,6 +82,7 @@ function useNow() {
 
 // ---------------------------------------------------------------------------
 function Card({ it, color, range, onOpen, showMaster }) {
+  const { t } = useT();
   const a = it.a;
   const s = new Date(a.start_time);
   const e = new Date(a.end_time);
@@ -96,7 +97,7 @@ function Card({ it, color, range, onOpen, showMaster }) {
     left: `calc(${(it.lane / it.lanes) * 100}% + 2px)`,
     width: `calc(${100 / it.lanes}% - 4px)`,
     "--card": color,
-    background: off ? undefined : hexToRgba(color, status === "cancelled" ? 0.06 : 0.16),
+    background: off ? undefined : `color-mix(in srgb, ${color} ${status === "cancelled" ? 6 : 16}%, white)`,
   };
   return (
     <button
@@ -104,13 +105,13 @@ function Card({ it, color, range, onOpen, showMaster }) {
       className={`sc-card ${off ? "is-off" : ""} is-${status} ${short ? "is-short" : ""}`}
       style={style}
       onClick={() => onOpen(a)}
-      title={`${timeText(s)}–${timeText(e)} · ${a.client_name || (off ? "Day off" : "—")} · ${a.service_name}${showMaster ? ` · ${a.master_name}` : ""}`}
+      title={`${timeText(s)}–${timeText(e)} · ${a.client_name || (off ? t("Day off") : "—")} · ${a.service_name}${showMaster ? ` · ${a.master_name}` : ""}`}
     >
       <span className="sc-card__time">
         {timeText(s)}
         {!short && `–${timeText(e)}`}
       </span>
-      <span className="sc-card__who">{off ? "Day off" : a.client_name || "Busy"}</span>
+      <span className="sc-card__who">{off ? t("Day off") : a.client_name || t("Busy")}</span>
       {!off && <span className="sc-card__what">{a.service_name}</span>}
       {showMaster && !short && <span className="sc-card__what">{a.master_name}</span>}
     </button>
@@ -157,6 +158,7 @@ function Column({ appts, colorOf, range, closed, now, isToday, onOpen, onSlot, s
 
 // ---------------------------------------------------------------------------
 export function DayView({ day, masters, appts, settings, onOpen, onSlot }) {
+  const { t } = useT();
   const now = useNow();
   const scroller = useRef(null);
   const dayAppts = appts.filter((a) => isoDay(new Date(a.start_time)) === day);
@@ -178,7 +180,7 @@ export function DayView({ day, masters, appts, settings, onOpen, onSlot }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [day]);
 
-  if (!masters.length) return <p className="sc-empty">No masters selected.</p>;
+  if (!masters.length) return <p className="sc-empty">{t("No masters selected.")}</p>;
 
   return (
     <div className="sc-grid" ref={scroller} style={{ "--cols": masters.length }}>
@@ -190,11 +192,11 @@ export function DayView({ day, masters, appts, settings, onOpen, onSlot }) {
           const off = list.some(isDayOff);
           return (
             <div key={m.id} className="sc-head__cell">
-              <span className="sc-avatar" style={{ background: m.color || "#03839a" }}>
+              <span className="sc-avatar" style={{ background: m.color || "var(--brand-2)" }}>
                 {m.photo_url ? <img src={m.photo_url} alt="" /> : m.name.slice(0, 1)}
               </span>
               <span className="sc-head__name">{m.name}</span>
-              <span className="sc-head__sub">{off && !visits ? "day off" : `${count(visits)} visit${visits === 1 ? "" : "s"}`}</span>
+              <span className="sc-head__sub">{off && !visits ? t("day off") : visits === 1 ? t("1 visit") : t("{n} visits", { n: count(visits) })}</span>
             </div>
           );
         })}
@@ -205,7 +207,7 @@ export function DayView({ day, masters, appts, settings, onOpen, onSlot }) {
           <Column
             key={m.id}
             appts={byMaster.get(m.id) || []}
-            colorOf={() => m.color || "#03839a"}
+            colorOf={() => m.color || "var(--brand-2)"}
             range={range}
             closed={closed}
             now={now}
@@ -223,6 +225,7 @@ export function DayView({ day, masters, appts, settings, onOpen, onSlot }) {
 
 // ---------------------------------------------------------------------------
 export function WeekView({ days, master, masters, appts, settings, onOpen, onSlot, onPickDay }) {
+  const { t } = useT();
   const now = useNow();
   const today = isoDay(now);
   const workDays = settings?.work_days || [1, 2, 3, 4, 5, 6];
@@ -252,23 +255,23 @@ export function WeekView({ days, master, masters, appts, settings, onOpen, onSlo
           return (
             <button key={d} type="button" className={`sc-sum ${d === today ? "is-today" : ""} ${isOpen ? "" : "is-closed"}`} onClick={() => onPickDay(d)}>
               <span className="sc-sum__day">
-                {parseDay(d).toLocaleDateString("en-GB", { weekday: "long" })}
+                {parseDay(d).toLocaleDateString(getLocale(), { weekday: "long" })}
                 <b>{parseDay(d).getDate()}</b>
               </span>
               {isOpen || visits.length ? (
                 <>
-                  <span className="sc-sum__big">{count(visits.length)} visits</span>
-                  <span className="sc-sum__line">{euro(value)} booked value</span>
-                  <span className="sc-sum__bar" aria-label={`${pct(share)} of working hours booked`}>
+                  <span className="sc-sum__big">{t("{n} visits", { n: count(visits.length) })}</span>
+                  <span className="sc-sum__line">{t("{amount} booked value", { amount: euro(value) })}</span>
+                  <span className="sc-sum__bar" aria-label={t("{p} of working hours booked", { p: pct(share) })}>
                     <i style={{ width: `${share}%` }} />
                   </span>
-                  <span className="sc-sum__line">{pct(share)} of hours booked</span>
-                  {busiest && <span className="sc-sum__line">Busiest: {busiest[0]} ({busiest[1]})</span>}
+                  <span className="sc-sum__line">{t("{p} of hours booked", { p: pct(share) })}</span>
+                  {busiest && <span className="sc-sum__line">{t("Busiest")}: {busiest[0]} ({busiest[1]})</span>}
                 </>
               ) : (
-                <span className="sc-sum__line">Closed</span>
+                <span className="sc-sum__line">{t("Closed")}</span>
               )}
-              <span className="sc-sum__open">Open day →</span>
+              <span className="sc-sum__open">{t("Open day")} →</span>
             </button>
           );
         })}
@@ -287,9 +290,9 @@ export function WeekView({ days, master, masters, appts, settings, onOpen, onSlo
           const visits = list.filter((a) => !isDayOff(a) && a.status !== "cancelled").length;
           return (
             <button key={d} type="button" className={`sc-head__cell sc-head__day ${d === today ? "is-today" : ""}`} onClick={() => onPickDay(d)}>
-              <span className="sc-head__dow">{parseDay(d).toLocaleDateString("en-GB", { weekday: "short" })}</span>
+              <span className="sc-head__dow">{parseDay(d).toLocaleDateString(getLocale(), { weekday: "short" })}</span>
               <span className="sc-head__date">{parseDay(d).getDate()}</span>
-              <span className="sc-head__sub">{list.some(isDayOff) && !visits ? "day off" : `${count(visits)} visits`}</span>
+              <span className="sc-head__sub">{list.some(isDayOff) && !visits ? t("day off") : t("{n} visits", { n: count(visits) })}</span>
             </button>
           );
         })}
@@ -302,7 +305,7 @@ export function WeekView({ days, master, masters, appts, settings, onOpen, onSlo
             <Column
               key={d}
               appts={(byDay.get(d) || []).filter((a) => a.master_id === master.id)}
-              colorOf={() => master.color || "#03839a"}
+              colorOf={() => master.color || "var(--brand-2)"}
               range={range}
               closed={!workDays.includes(dow)}
               now={now}
@@ -321,6 +324,7 @@ export function WeekView({ days, master, masters, appts, settings, onOpen, onSlo
 
 // ---------------------------------------------------------------------------
 export function MonthView({ anchor, appts, masters, settings, onPickDay }) {
+  const { t } = useT();
   const today = isoDay(new Date());
   const first = new Date(anchor.getFullYear(), anchor.getMonth(), 1, 12);
   const start = mondayOf(first);
@@ -336,11 +340,11 @@ export function MonthView({ anchor, appts, masters, settings, onPickDay }) {
     if (!byDay.has(d)) byDay.set(d, []);
     byDay.get(d).push(a);
   }
-  const colorOf = new Map(masters.map((m) => [m.id, m.color || "#03839a"]));
+  const colorOf = new Map(masters.map((m) => [m.id, m.color || "var(--brand-2)"]));
 
   return (
     <div className="sc-month">
-      {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
+      {[1, 2, 3, 4, 5, 6, 7].map((n) => new Date(2024, 0, n).toLocaleDateString(getLocale(), { weekday: "short" })).map((d) => (
         <span key={d} className="sc-month__dow">{d}</span>
       ))}
       {cells.map((date) => {
@@ -363,14 +367,14 @@ export function MonthView({ anchor, appts, masters, settings, onPickDay }) {
             type="button"
             className={`sc-mday ${outside ? "is-outside" : ""} ${d === today ? "is-today" : ""} ${isOpen ? "" : "is-closed"}`}
             onClick={() => onPickDay(d)}
-            aria-label={`${date.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}: ${visits.length} visits`}
+            aria-label={`${date.toLocaleDateString(getLocale(), { weekday: "long", day: "numeric", month: "long" })}: ${t("{n} visits", { n: visits.length })}`}
           >
             <span className="sc-mday__num">{date.getDate()}</span>
             {visits.length > 0 && (
               <>
-                <span className="sc-mday__count">{count(visits.length)} visits</span>
+                <span className="sc-mday__count">{t("{n} visits", { n: count(visits.length) })}</span>
                 <span className="sc-mday__value">{euro(value)}{done && done < visits.length ? ` · ${done} done` : ""}</span>
-                <span className="sc-mday__bar" title={`${pct(share)} of working hours booked`}>
+                <span className="sc-mday__bar" title={t("{p} of working hours booked", { p: pct(share) })}>
                   <i style={{ width: `${share}%` }} />
                 </span>
                 <span className="sc-mday__dots" aria-hidden="true">
@@ -380,7 +384,7 @@ export function MonthView({ anchor, appts, masters, settings, onPickDay }) {
                 </span>
               </>
             )}
-            {!visits.length && !isOpen && !outside && <span className="sc-mday__closed">closed</span>}
+            {!visits.length && !isOpen && !outside && <span className="sc-mday__closed">{t("closed")}</span>}
           </button>
         );
       })}

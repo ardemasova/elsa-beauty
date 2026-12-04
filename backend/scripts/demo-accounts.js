@@ -33,7 +33,7 @@ const addDays = (d, k) => new Date(new Date(d).getTime() + k * 86400000);
 async function owners() {
   const { rows } = await pool.query(
     `SELECT a.id, a.name, a.created_at, a.demo_expires_at, a.demo_ended_sent_at, a.demo_reminder_sent_at,
-            u.email, u.name AS owner_name
+            u.email, u.name AS owner_name, u.language
        FROM public.accounts a
        JOIN public.users u ON u.account_id = a.id AND u.role = 'owner'
       WHERE a.is_demo
@@ -131,7 +131,7 @@ async function cleanup() {
   for (const r of await owners()) {
     if (!r.demo_expires_at || new Date(r.demo_expires_at) > now) continue;
     const deleteOn = addDays(r.demo_expires_at, DEMO_GRACE_DAYS);
-    const user = { email: r.email, name: r.owner_name };
+    const user = { email: r.email, name: r.owner_name, language: r.language };
 
     if (deleteOn <= now) {
       const schemas = await deleteAccount(r.id, dry);

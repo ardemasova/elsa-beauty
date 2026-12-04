@@ -1,19 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
 import logo from "../../assets/logo.png";
+import { toAbsoluteUploadUrl } from "../../api/uploadApi";
 import {
   Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { formatCell, money, plural } from "./format";
+import { getLocale, useT } from "../../i18n";
 
 /** "+12,3 %" / "−4 %" next to a figure; colour says whether the change is good. */
 export function Delta({ value, goodWhenUp = true }) {
+  const { t } = useT();
   // Nothing in the previous period to compare with: show no arrow at all.
   if (value === null || value === undefined) return null;
   if (value === 0) return <span className="rp-delta rp-delta--flat">±0 %</span>;
   const up = value > 0;
   const good = up === goodWhenUp;
   return (
-    <span className={`rp-delta ${good ? "rp-delta--good" : "rp-delta--bad"}`} title="Compared with the previous period of the same length">
+    <span className={`rp-delta ${good ? "rp-delta--good" : "rp-delta--bad"}`} title={t("Compared with the previous period of the same length")}>
       {up ? "▲" : "▼"} {Math.abs(value).toLocaleString("es-ES", { maximumFractionDigits: 1 })} %
     </span>
   );
@@ -25,19 +28,20 @@ export function Delta({ value, goodWhenUp = true }) {
  * (all without VAT; income with VAT shown underneath).
  */
 export function MoneyEquation({ data, currency }) {
+  const { t } = useT();
   const c = data.current;
   const ch = data.change;
   const terms = [
-    { label: "Income", value: c.income.net, sub: `${money(c.income.gross, currency)} incl. VAT`, delta: ch.income_net },
+    { label: t("Income"), value: c.income.net, sub: t("{amount} incl. VAT", { amount: money(c.income.gross, currency) }), delta: ch.income_net },
     { op: "−" },
-    { label: "Expenses", value: c.expenses.net, sub: plural(c.expenses.payments, "payment"), delta: ch.expenses_net, goodWhenUp: false },
+    { label: t("Expenses"), value: c.expenses.net, sub: plural(c.expenses.payments, "payment"), delta: ch.expenses_net, goodWhenUp: false },
     { op: "−" },
-    { label: "Masters' commissions", value: c.margin.commissions, sub: "estimated, from booked prices" },
+    { label: t("Masters' commissions"), value: c.margin.commissions, sub: t("estimated, from booked prices") },
     { op: "=" },
-    { label: "Result", value: c.result, sub: "before taxes", delta: ch.result, result: true },
+    { label: t("Result"), value: c.result, sub: t("before taxes"), delta: ch.result, result: true },
   ];
   return (
-    <section className="rp-equation" aria-label="Income, expenses and result for the period">
+    <section className="rp-equation" aria-label={t("Income, expenses and result for the period")}>
       {terms.map((t, k) =>
         t.op ? (
           <span key={k} className="rp-equation__op" aria-hidden="true">{t.op}</span>
@@ -80,10 +84,11 @@ function ChartBox({ printWidth, children }) {
   return printWidth ? children : <ResponsiveContainer width="100%" height={260}>{children}</ResponsiveContainer>;
 }
 
-const shortDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+const shortDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString(getLocale(), { day: "numeric", month: "short" });
 
 /** Money received per day (bars) and value of services done (line). */
 export function DailyChart({ days, currency }) {
+  const { t } = useT();
   // Long periods are summed per week/month so the chart stays readable.
   const series = useMemo(() => {
     if (!days?.length) return [];
@@ -96,7 +101,7 @@ export function DailyChart({ days, currency }) {
       let label;
       if (step === "month") {
         key = d.day.slice(0, 7);
-        label = date.toLocaleDateString("es-ES", { month: "short", year: "2-digit" });
+        label = date.toLocaleDateString(getLocale(), { month: "short", year: "2-digit" });
       } else {
         const monday = new Date(date);
         monday.setDate(date.getDate() - ((date.getDay() + 6) % 7));
@@ -128,9 +133,9 @@ export function DailyChart({ days, currency }) {
   const empty = series.every((d) => !d.income_gross && !d.rendered_value);
 
   return (
-    <section className="rp-chart" aria-label="Income per day">
+    <section className="rp-chart" aria-label={t("Income per day")}>
       {empty ? (
-        <p className="rp-empty">No payments or completed visits in this period yet.</p>
+        <p className="rp-empty">{t("No payments or completed visits in this period yet.")}</p>
       ) : (
         <ChartBox printWidth={printWidth}>
           <ComposedChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
@@ -139,10 +144,10 @@ export function DailyChart({ days, currency }) {
             <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: "#6b7280" }} minTickGap={16} />
             <YAxis tickLine={false} axisLine={false} width={64} tick={{ fontSize: 12, fill: "#6b7280" }}
                    tickFormatter={(v) => v.toLocaleString("es-ES", { maximumFractionDigits: 0 })} />
-            <Tooltip formatter={(v, name) => [money(v, currency), name]} cursor={{ fill: "rgba(3,131,154,0.06)" }} />
+            <Tooltip formatter={(v, name) => [money(v, currency), name]} cursor={{ fill: "rgba(var(--brand-2-rgb),0.06)" }} />
             <Legend iconType="circle" wrapperStyle={{ fontSize: 13 }} />
-            <Bar dataKey="income_gross" name="Money received" fill="#03839a" radius={[3, 3, 0, 0]} maxBarSize={28} />
-            <Line dataKey="rendered_value" name="Services done (value)" stroke="#b96c86" strokeWidth={2} dot={series.length <= 31 ? { r: 2 } : false} type="linear" />
+            <Bar dataKey="income_gross" name={t("Money received")} fill="var(--brand-2)" radius={[3, 3, 0, 0]} maxBarSize={28} />
+            <Line dataKey="rendered_value" name={t("Services done (value)")} stroke="var(--accent)" strokeWidth={2} dot={series.length <= 31 ? { r: 2 } : false} type="linear" />
           </ComposedChart>
         </ChartBox>
       )}
@@ -154,7 +159,8 @@ export function DailyChart({ days, currency }) {
  * Table with sortable columns and a totals row.
  * columns: [{ key, label, type: text|money|int|hours|pct, total?: (rows) => value }]
  */
-export function DataTable({ columns, rows, currency, empty = "Nothing to show for this period." }) {
+export function DataTable({ columns, rows, currency, empty }) {
+  const { t } = useT();
   const [sort, setSort] = useState({ key: null, dir: -1 });
   const sorted = useMemo(() => {
     if (!sort.key) return rows;
@@ -166,7 +172,7 @@ export function DataTable({ columns, rows, currency, empty = "Nothing to show fo
     });
   }, [rows, sort]);
 
-  if (!rows.length) return <p className="rp-empty">{empty}</p>;
+  if (!rows.length) return <p className="rp-empty">{empty || t("Nothing to show for this period.")}</p>;
 
   const totals = columns.map((c) => {
     if (c.total) return c.total(rows);
@@ -185,7 +191,7 @@ export function DataTable({ columns, rows, currency, empty = "Nothing to show fo
               <th key={c.key} className={c.type && c.type !== "text" ? "is-num" : ""}
                   aria-sort={sort.key === c.key ? (sort.dir > 0 ? "ascending" : "descending") : "none"}>
                 <button type="button" onClick={() => toggle(c.key)}>
-                  {c.label}
+                  {t(c.label)}
                   {sort.key === c.key && <span aria-hidden="true">{sort.dir > 0 ? " ↑" : " ↓"}</span>}
                 </button>
               </th>
@@ -207,7 +213,7 @@ export function DataTable({ columns, rows, currency, empty = "Nothing to show fo
           <tr>
             {columns.map((c, k) => (
               <td key={c.key} className={c.type && c.type !== "text" ? "is-num" : ""}>
-                {k === 0 ? "Total" : totals[k] === null ? "" : formatCell(c.type, totals[k], currency)}
+                {k === 0 ? t("Total") : totals[k] === null ? "" : formatCell(c.type, totals[k], currency)}
               </td>
             ))}
           </tr>
@@ -219,7 +225,8 @@ export function DataTable({ columns, rows, currency, empty = "Nothing to show fo
 
 /** Shown only on paper / PDF: who the report is for and which period. */
 export function PrintHeader({ company, branch, title, period, section }) {
-  const generated = new Date().toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+  const { t } = useT();
+  const generated = new Date().toLocaleDateString(getLocale(), { day: "numeric", month: "long", year: "numeric" });
   const details = [
     [company?.address, company?.vat_number && `NIF ${company.vat_number}`].filter(Boolean).join(", "),
     [company?.phone, company?.email].filter(Boolean).join(", "),
@@ -227,11 +234,17 @@ export function PrintHeader({ company, branch, title, period, section }) {
   return (
     <header className="rp-print-header" aria-hidden="true">
       <div className="rp-print-header__brand">
-        <span className="rp-print-header__logo">
-          <img src={logo} alt="" />
-        </span>
+        {company?.logo_url ? (
+          <span className="rp-print-header__logo rp-print-header__logo--own">
+            <img src={toAbsoluteUploadUrl(company.logo_url)} alt="" />
+          </span>
+        ) : (
+          <span className="rp-print-header__logo">
+            <img src={logo} alt="" />
+          </span>
+        )}
         <div>
-          <p className="rp-print-header__company">{company?.name || branch || "Salon"}</p>
+          <p className="rp-print-header__company">{company?.name || branch || t("Salon")}</p>
           {branch && company?.name !== branch && <p className="rp-print-header__line">{branch}</p>}
           {details.map((d) => (
             <p key={d} className="rp-print-header__line">{d}</p>

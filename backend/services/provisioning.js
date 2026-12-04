@@ -320,7 +320,7 @@ async function assertMasterLimit(q, accountId) {
  * Creates an account with its owner and first branch.
  * Used by the onboarding script and by the demo sign-up.
  */
-async function createAccount({ accountName, planCode = "standard", ownerEmail, ownerPassword, ownerName, ownerPhone, branchName, isDemo = false, cloneFrom }) {
+async function createAccount({ accountName, planCode = "standard", ownerEmail, ownerPassword, ownerName, ownerPhone, ownerLanguage = "en", branchName, isDemo = false, cloneFrom }) {
   const email = String(ownerEmail || "").trim().toLowerCase();
   if (!email) throw new ProvisioningError("Owner email is required");
   if (!ownerPassword || String(ownerPassword).length < 10) {
@@ -342,10 +342,11 @@ async function createAccount({ accountName, planCode = "standard", ownerEmail, o
       [accountName || branchName || email, plan.rows[0].id, isDemo, DEMO_DAYS]
     );
     const usr = await client.query(
-      `INSERT INTO public.users (email, password_hash, role, account_id, name, phone)
-       VALUES ($1, $2, 'owner', $3, $4, $5)
+      `INSERT INTO public.users (email, password_hash, role, account_id, name, phone, language)
+       VALUES ($1, $2, 'owner', $3, $4, $5, $6)
        RETURNING id, email, role, account_id, name`,
-      [email, passwordHash, acc.rows[0].id, ownerName || null, ownerPhone || null]
+      [email, passwordHash, acc.rows[0].id, ownerName || null, ownerPhone || null,
+       ["en", "es", "ru"].includes(ownerLanguage) ? ownerLanguage : "en"]
     );
     return { account: acc.rows[0], owner: usr.rows[0] };
   });

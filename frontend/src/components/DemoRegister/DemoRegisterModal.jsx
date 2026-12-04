@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
 import './DemoRegisterModal.css';
+import { useT } from "../../i18n";
+import Icon from "../Icon";
 
 export function DemoRegisterModal() {
+  const { t, lang } = useT();
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState(null);
@@ -30,7 +33,7 @@ export function DemoRegisterModal() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, language: lang }),
       });
 
       const data = await response.json();
@@ -38,7 +41,7 @@ export function DemoRegisterModal() {
       if (data.success) {
         setMessage({
           type: 'success',
-          text: '✅ ' + data.message
+          text: t(data.message)
         });
         setFormData({ email: '', name: '', phone: '' });
         setTimeout(() => {
@@ -48,13 +51,13 @@ export function DemoRegisterModal() {
       } else {
         setMessage({
           type: 'error',
-          text: '❌ ' + data.message
+          text: t(data.message)
         });
       }
     } catch (error) {
       setMessage({
         type: 'error',
-        text: '❌ Network error. Please try again.'
+        text: t('Network error. Please try again.')
       });
     } finally {
       setIsLoading(false);
@@ -74,7 +77,7 @@ export function DemoRegisterModal() {
         onClick={openModal}
         className="demo-btn"
       >
-        Get Free Demo
+        {t("Get Free Demo")}
       </button>
 
       {/* Модаль */}
@@ -86,26 +89,26 @@ export function DemoRegisterModal() {
               className="demo-modal-close"
               onClick={closeModal}
             >
-              ✕
+              <Icon name="close" />
             </button>
 
             {/* Заголовок */}
             <div className="demo-modal-header">
-              <h2>🎉 Get Free Demo Access</h2>
-              <p>2 weeks free • Full access • No credit card required</p>
+              <h2> {t("Get Free Demo Access")}</h2>
+              <p>{t("2 weeks free • Full access • No credit card required")}</p>
             </div>
 
             {/* Форма */}
             <form onSubmit={handleSubmit} className="demo-form">
               {/* Email */}
               <div className="form-group">
-                <label>Email *</label>
+                <label>{t("Email *")}</label>
                 <input
                   type="email"
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
-                  placeholder="your@email.com"
+                  placeholder={t("your@email.com")}
                   required
                   disabled={isLoading}
                 />
@@ -113,13 +116,13 @@ export function DemoRegisterModal() {
 
               {/* Имя */}
               <div className="form-group">
-                <label>Full Name *</label>
+                <label>{t("Full Name *")}</label>
                 <input
                   type="text"
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
-                  placeholder="John Doe"
+                  placeholder={t("John Doe")}
                   required
                   disabled={isLoading}
                 />
@@ -127,7 +130,7 @@ export function DemoRegisterModal() {
 
               {/* Телефон */}
               <div className="form-group">
-                <label>Phone (optional)</label>
+                <label>{t("Phone (optional)")}</label>
                 <input
                   type="tel"
                   name="phone"
@@ -151,11 +154,11 @@ export function DemoRegisterModal() {
                 className="demo-submit-btn"
                 disabled={isLoading}
               >
-                {isLoading ? '⏳ Registering...' : 'Get Demo Access'}
+                {isLoading ? t('Registering...') : t('Get Demo Access')}
               </button>
 
               <p className="demo-form-note">
-                📧 We'll send your login credentials to your email
+                 {t("We'll send your login credentials to your email")}
               </p>
             </form>
           </div>

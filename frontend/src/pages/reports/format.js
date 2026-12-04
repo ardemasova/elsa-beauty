@@ -1,3 +1,5 @@
+import { getLocale, translate } from "../../i18n";
+
 // Spanish number formatting: 1.234,50 €
 const moneyFormatters = new Map();
 export function money(v, currency = "EUR") {
@@ -9,8 +11,9 @@ export function money(v, currency = "EUR") {
 const intF = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0 });
 const decF = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 });
 export const int = (v) => intF.format(Number(v) || 0);
-export const hours = (v) => `${decF.format(Number(v) || 0)} h`;
-export const plural = (n, word, many = `${word}s`) => `${int(n)} ${Number(n) === 1 ? word : many}`;
+export const hours = (v) => `${decF.format(Number(v) || 0)} ${translate("h")}`;
+/** "3 visits" in the interface language (word: "visit", "payment", ...). */
+export const plural = (n, word) => translate(`{n} ${word}s`, { n: int(n), count: Number(n) });
 export const pct = (v) => `${decF.format(Number(v) || 0)} %`;
 
 export function formatCell(type, v, currency) {
@@ -49,8 +52,8 @@ export function presetPeriod(id, now = new Date()) {
   }
 }
 
-const dayF = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", year: "numeric" });
 export function periodLabel({ from, to }) {
+  const dayF = new Intl.DateTimeFormat(getLocale(), { day: "numeric", month: "short", year: "numeric" });
   const f = new Date(`${from}T12:00:00`);
   const t = new Date(`${to}T12:00:00`);
   return from === to ? dayF.format(f) : `${dayF.format(f)} – ${dayF.format(t)}`;

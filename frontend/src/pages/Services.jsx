@@ -17,10 +17,12 @@ import {
 } from "../api/api";
 import { exportRowsToExcel } from "../utils/exportExcel";
 import "./Appointments.css";
+import { useT } from "../i18n";
 
 const eur = (v) => `${(Number(v) || 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 
 export default function Services() {
+  const { t } = useT();
   const token = localStorage.getItem("token");
 
   // Tabs
@@ -54,7 +56,7 @@ export default function Services() {
       const data = await fetchServices(token);
       setServices(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(err.message || "Failed to load services");
+      setError(t(err.message) || t("Failed to load services"));
     }
   };
 
@@ -63,7 +65,7 @@ export default function Services() {
       const data = await fetchItems(token);
       setItems(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(err.message || "Failed to load items");
+      setError(t(err.message) || t("Failed to load items"));
     }
   };
 
@@ -72,7 +74,7 @@ export default function Services() {
       const data = await fetchExpenses(token);
       setExpenses(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(err.message || "Failed to load expenses");
+      setError(t(err.message) || t("Failed to load expenses"));
     }
   };
 
@@ -103,7 +105,7 @@ export default function Services() {
       setShowCreateModal(false);
       await loadServices();
     } catch (err) {
-      setError(err.message || "Failed to create service");
+      setError(t(err.message) || t("Failed to create service"));
     } finally {
       setLoading(false);
     }
@@ -117,7 +119,7 @@ export default function Services() {
       setEditingService(null);
       await loadServices();
     } catch (err) {
-      setError(err.message || "Failed to update service");
+      setError(t(err.message) || t("Failed to update service"));
     } finally {
       setLoading(false);
     }
@@ -131,7 +133,7 @@ export default function Services() {
       setDeleteConfirmId(null);
       await loadServices();
     } catch (err) {
-      setError(err.message || "Failed to delete service");
+      setError(t(err.message) || t("Failed to delete service"));
     } finally {
       setLoading(false);
     }
@@ -150,12 +152,12 @@ export default function Services() {
         Price: price,
         Cost: cost,
         Profit: profit,
-        Status: s.is_active ? "Active" : "Inactive",
+        Status: s.is_active ? t("Active") : t("Inactive"),
       };
     });
 
     const fileName = `services_${new Date().toISOString().slice(0, 10)}.xlsx`;
-    exportRowsToExcel(rows, "Services", fileName).catch((e) => alert("Export failed: " + e.message));
+    exportRowsToExcel(rows, "Services", fileName).catch((e) => alert(`${t("Export failed")}: ${e.message}`));
   };
 
   // ===== ITEMS CRUD =====
@@ -167,7 +169,7 @@ export default function Services() {
       setShowCreateItemModal(false);
       await loadItems();
     } catch (err) {
-      setError(err.message || "Failed to create item");
+      setError(t(err.message) || t("Failed to create item"));
     } finally {
       setLoading(false);
     }
@@ -181,7 +183,7 @@ export default function Services() {
       setEditingItem(null);
       await loadItems();
     } catch (err) {
-      setError(err.message || "Failed to update item");
+      setError(t(err.message) || t("Failed to update item"));
     } finally {
       setLoading(false);
     }
@@ -195,7 +197,7 @@ export default function Services() {
       setDeleteItemConfirmId(null);
       await loadItems();
     } catch (err) {
-      setError(err.message || "Failed to delete item");
+      setError(t(err.message) || t("Failed to delete item"));
     } finally {
       setLoading(false);
     }
@@ -216,12 +218,12 @@ export default function Services() {
         Cost: cost,
         Profit: profit,
         "Stock Qty": qty,
-        Status: i.is_active ? "Active" : "Inactive",
+        Status: i.is_active ? t("Active") : t("Inactive"),
       };
     });
 
     const fileName = `items_${new Date().toISOString().slice(0, 10)}.xlsx`;
-    exportRowsToExcel(rows, "Items", fileName).catch((e) => alert("Export failed: " + e.message));
+    exportRowsToExcel(rows, "Items", fileName).catch((e) => alert(`${t("Export failed")}: ${e.message}`));
   };
 
   // ===== EXPENSES CRUD =====
@@ -233,7 +235,7 @@ export default function Services() {
       setShowCreateExpenseModal(false);
       await loadExpenses();
     } catch (err) {
-      setError(err.message || "Failed to create expense");
+      setError(t(err.message) || t("Failed to create expense"));
     } finally {
       setLoading(false);
     }
@@ -247,7 +249,7 @@ export default function Services() {
       setEditingExpense(null);
       await loadExpenses();
     } catch (err) {
-      setError(err.message || "Failed to update expense");
+      setError(t(err.message) || t("Failed to update expense"));
     } finally {
       setLoading(false);
     }
@@ -261,7 +263,7 @@ export default function Services() {
       setDeleteExpenseConfirmId(null);
       await loadExpenses();
     } catch (err) {
-      setError(err.message || "Failed to delete expense");
+      setError(t(err.message) || t("Failed to delete expense"));
     } finally {
       setLoading(false);
     }
@@ -273,7 +275,7 @@ export default function Services() {
       Name: e.name,
     }));
     const fileName = `expenses_${new Date().toISOString().slice(0, 10)}.xlsx`;
-    exportRowsToExcel(rows, "Expenses", fileName).catch((e) => alert("Export failed: " + e.message));
+    exportRowsToExcel(rows, "Expenses", fileName).catch((e) => alert(`${t("Export failed")}: ${e.message}`));
   };
 
   // Header actions switch
@@ -282,10 +284,10 @@ export default function Services() {
       return (
         <>
           <button className="add-appointment-btn" onClick={() => setShowCreateModal(true)} disabled={loading}>
-            + New Service
+            + {t("New Service")}
           </button>
           <button className="export-btn" type="button" onClick={handleExportExcelServices} disabled={loading}>
-            Export to Excel
+            {t("Export to Excel")}
           </button>
         </>
       );
@@ -294,10 +296,10 @@ export default function Services() {
       return (
         <>
           <button className="add-appointment-btn" onClick={() => setShowCreateItemModal(true)} disabled={loading}>
-            + New Item
+            + {t("New Item")}
           </button>
           <button className="export-btn" type="button" onClick={handleExportExcelItems} disabled={loading}>
-            Export to Excel
+            {t("Export to Excel")}
           </button>
         </>
       );
@@ -306,10 +308,10 @@ export default function Services() {
       return (
         <>
           <button className="add-appointment-btn" onClick={() => setShowCreateExpenseModal(true)} disabled={loading}>
-            + New Expense
+            + {t("New Expense")}
           </button>
           <button className="export-btn" type="button" onClick={handleExportExcelExpenses} disabled={loading}>
-            Export to Excel
+            {t("Export to Excel")}
           </button>
         </>
       );
@@ -322,9 +324,9 @@ export default function Services() {
       {/* Header */}
       <div className="appointments-header-row">
         <h2>
-          {activeTab === "services" && "Services"}
-          {activeTab === "stock" && "Items"}
-          {activeTab === "expenses" && "Expenses"}
+          {activeTab === "services" && t("Services")}
+          {activeTab === "stock" && t("Items")}
+          {activeTab === "expenses" && t("Expenses")}
         </h2>
         {headerActions}
       </div>
@@ -337,7 +339,7 @@ export default function Services() {
           onClick={() => setActiveTab("services")}
           disabled={loading}
         >
-          Services
+          {t("Services")}
         </button>
         <button
           type="button"
@@ -345,7 +347,7 @@ export default function Services() {
           onClick={() => setActiveTab("stock")}
           disabled={loading}
         >
-          Stock
+          {t("Stock")}
         </button>
         <button
           type="button"
@@ -353,7 +355,7 @@ export default function Services() {
           onClick={() => setActiveTab("expenses")}
           disabled={loading}
         >
-          Expenses
+          {t("Expenses")}
         </button>
       </div>
 
@@ -366,14 +368,14 @@ export default function Services() {
             <table>
               <thead>
                 <tr>
-                  <th aria-label="Photo"></th>
-                  <th>Name</th>
-                  <th>Duration</th>
-                  <th>Price</th>
-                  <th>Cost</th>
-                  <th>Profit</th>
-                  <th>Status</th>
-                  <th>Actions</th>
+                  <th aria-label={t("Photo")}></th>
+                  <th>{t("Name")}</th>
+                  <th>{t("Duration")}</th>
+                  <th>{t("Price")}</th>
+                  <th>{t("Cost")}</th>
+                  <th>{t("Profit")}</th>
+                  <th>{t("Status")}</th>
+                  <th>{t("Actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -386,7 +388,7 @@ export default function Services() {
                       <tr key={s.id}>
                         <td style={{ width: 52 }}><Avatar url={s.photo_url} name={s.name} size={36} shape="square" /></td>
                         <td>{s.name}</td>
-                        <td>{s.duration} min</td>
+                        <td>{s.duration} {t("min")}</td>
                         <td>{eur(s.price)}</td>
                         <td>{eur(s.cost)}</td>
                         <td style={{ fontWeight: 600, color: profitOk ? "#16a34a" : "#dc2626" }}>
@@ -403,15 +405,15 @@ export default function Services() {
                               color: s.is_active ? "#166534" : "#991b1b",
                             }}
                           >
-                            {s.is_active ? "Active" : "Inactive"}
+                            {s.is_active ? t("Active") : t("Inactive")}
                           </span>
                         </td>
                         <td className="actions">
                           <button type="button" className="secondary" onClick={() => setEditingService(s)} disabled={loading}>
-                            Edit
+                            {t("Edit")}
                           </button>
                           <button type="button" className="danger" onClick={() => setDeleteConfirmId(s.id)} disabled={loading}>
-                            Delete
+                            {t("Delete")}
                           </button>
                         </td>
                       </tr>
@@ -420,7 +422,7 @@ export default function Services() {
                 ) : (
                   <tr>
                     <td colSpan="8" style={{ textAlign: "center", color: "#9ca3af" }}>
-                      No services yet
+                      {t("No services yet")}
                     </td>
                   </tr>
                 )}
@@ -430,7 +432,7 @@ export default function Services() {
 
           {showCreateModal && (
             <ServiceModal
-              title="New Service"
+              title={t("New Service")}
               loading={loading}
               initialValues={{
                 name: "",
@@ -449,13 +451,13 @@ export default function Services() {
                   is_active: values.is_active,
                 })
               }
-              submitLabel="Create"
+              submitLabel={t("Create")}
             />
           )}
 
           {editingService && (
             <ServiceModal
-              title="Edit Service"
+              title={t("Edit Service")}
               loading={loading}
               initialValues={{
                 name: editingService.name || "",
@@ -483,21 +485,21 @@ export default function Services() {
                   is_active: values.is_active,
                 })
               }
-              submitLabel="Save"
+              submitLabel={t("Save")}
             />
           )}
 
           {deleteConfirmId && (
             <div className="modal-overlay" onClick={() => setDeleteConfirmId(null)}>
               <div className="modal-content modal-confirm" onClick={(e) => e.stopPropagation()}>
-                <h3>Delete Service</h3>
-                <p>Are you sure you want to delete this service? This action cannot be undone.</p>
+                <h3>{t("Delete Service")}</h3>
+                <p>{t("Are you sure you want to delete this service? This action cannot be undone.")}</p>
                 <div className="modal-actions">
                   <button className="danger" onClick={handleConfirmDelete} disabled={loading}>
-                    {loading ? "Deleting..." : "Delete"}
+                    {loading ? t("Deleting...") : t("Delete")}
                   </button>
                   <button type="button" className="secondary" onClick={() => setDeleteConfirmId(null)} disabled={loading}>
-                    Cancel
+                    {t("Cancel")}
                   </button>
                 </div>
               </div>
@@ -513,15 +515,15 @@ export default function Services() {
             <table>
               <thead>
                 <tr>
-                  <th aria-label="Photo"></th>
-                  <th>Name</th>
-                  <th>Unit</th>
-                  <th>Price</th>
-                  <th>Cost</th>
-                  <th>Profit</th>
-                  <th>Stock Qty</th>
-                  <th>Status</th>
-                  <th>Actions</th>
+                  <th aria-label={t("Photo")}></th>
+                  <th>{t("Name")}</th>
+                  <th>{t("Unit")}</th>
+                  <th>{t("Price")}</th>
+                  <th>{t("Cost")}</th>
+                  <th>{t("Profit")}</th>
+                  <th>{t("Stock Qty")}</th>
+                  <th>{t("Status")}</th>
+                  <th>{t("Actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -552,15 +554,15 @@ export default function Services() {
                               color: i.is_active ? "#166534" : "#991b1b",
                             }}
                           >
-                            {i.is_active ? "Active" : "Inactive"}
+                            {i.is_active ? t("Active") : t("Inactive")}
                           </span>
                         </td>
                         <td className="actions">
                           <button type="button" className="secondary" onClick={() => setEditingItem(i)} disabled={loading}>
-                            Edit
+                            {t("Edit")}
                           </button>
                           <button type="button" className="danger" onClick={() => setDeleteItemConfirmId(i.id)} disabled={loading}>
-                            Delete
+                            {t("Delete")}
                           </button>
                         </td>
                       </tr>
@@ -569,7 +571,7 @@ export default function Services() {
                 ) : (
                   <tr>
                     <td colSpan="9" style={{ textAlign: "center", color: "#9ca3af" }}>
-                      No items yet
+                      {t("No items yet")}
                     </td>
                   </tr>
                 )}
@@ -579,7 +581,7 @@ export default function Services() {
 
           {showCreateItemModal && (
             <ItemModal
-              title="New Item"
+              title={t("New Item")}
               loading={loading}
               initialValues={{
                 name: "",
@@ -600,13 +602,13 @@ export default function Services() {
                   is_active: values.is_active,
                 })
               }
-              submitLabel="Create"
+              submitLabel={t("Create")}
             />
           )}
 
           {editingItem && (
             <ItemModal
-              title="Edit Item"
+              title={t("Edit Item")}
               loading={loading}
               initialValues={{
                 name: editingItem.name || "",
@@ -636,21 +638,21 @@ export default function Services() {
                   is_active: values.is_active,
                 })
               }
-              submitLabel="Save"
+              submitLabel={t("Save")}
             />
           )}
 
           {deleteItemConfirmId && (
             <div className="modal-overlay" onClick={() => setDeleteItemConfirmId(null)}>
               <div className="modal-content modal-confirm" onClick={(e) => e.stopPropagation()}>
-                <h3>Delete Item</h3>
-                <p>Are you sure you want to delete this item? This action cannot be undone.</p>
+                <h3>{t("Delete Item")}</h3>
+                <p>{t("Are you sure you want to delete this item? This action cannot be undone.")}</p>
                 <div className="modal-actions">
                   <button className="danger" onClick={handleConfirmDeleteItem} disabled={loading}>
-                    {loading ? "Deleting..." : "Delete"}
+                    {loading ? t("Deleting...") : t("Delete")}
                   </button>
                   <button type="button" className="secondary" onClick={() => setDeleteItemConfirmId(null)} disabled={loading}>
-                    Cancel
+                    {t("Cancel")}
                   </button>
                 </div>
               </div>
@@ -666,8 +668,8 @@ export default function Services() {
             <table>
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Actions</th>
+                  <th>{t("Name")}</th>
+                  <th>{t("Actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -677,17 +679,17 @@ export default function Services() {
                       <td>{e.name}</td>
                       <td className="actions">
                         <button type="button" className="secondary" onClick={() => setEditingExpense(e)} disabled={loading}>
-                          Edit
+                          {t("Edit")}
                         </button>
                         <button type="button" className="danger" onClick={() => setDeleteExpenseConfirmId(e.id)} disabled={loading}>
-                          Delete
+                          {t("Delete")}
                         </button>
                       </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan="2" style={{ textAlign: "center", color: "#9ca3af" }}>No expenses yet</td>
+                    <td colSpan="2" style={{ textAlign: "center", color: "#9ca3af" }}>{t("No expenses yet")}</td>
                   </tr>
                 )}
               </tbody>
@@ -696,37 +698,37 @@ export default function Services() {
 
           {showCreateExpenseModal && (
             <ExpenseModal
-              title="New Expense"
+              title={t("New Expense")}
               loading={loading}
               initialValues={{ name: "" }}
               onClose={() => setShowCreateExpenseModal(false)}
               onSubmit={values => handleCreateExpense({ name: values.name })}
-              submitLabel="Create"
+              submitLabel={t("Create")}
             />
           )}
 
           {editingExpense && (
             <ExpenseModal
-              title="Edit Expense"
+              title={t("Edit Expense")}
               loading={loading}
               initialValues={{ name: editingExpense.name || "" }}
               onClose={() => setEditingExpense(null)}
               onSubmit={values => handleUpdateExpense(editingExpense.id, { name: values.name })}
-              submitLabel="Save"
+              submitLabel={t("Save")}
             />
           )}
 
           {deleteExpenseConfirmId && (
             <div className="modal-overlay" onClick={() => setDeleteExpenseConfirmId(null)}>
               <div className="modal-content modal-confirm" onClick={e => e.stopPropagation()}>
-                <h3>Delete Expense</h3>
-                <p>Are you sure you want to delete this expense? This action cannot be undone.</p>
+                <h3>{t("Delete Expense")}</h3>
+                <p>{t("Are you sure you want to delete this expense? This action cannot be undone.")}</p>
                 <div className="modal-actions">
                   <button className="danger" onClick={handleConfirmDeleteExpense} disabled={loading}>
-                    {loading ? "Deleting..." : "Delete"}
+                    {loading ? t("Deleting...") : t("Delete")}
                   </button>
                   <button type="button" className="secondary" onClick={() => setDeleteExpenseConfirmId(null)} disabled={loading}>
-                    Cancel
+                    {t("Cancel")}
                   </button>
                 </div>
               </div>
@@ -739,6 +741,7 @@ export default function Services() {
 }
 
 function ServiceModal({ title, initialValues, loading, onClose, onSubmit, submitLabel, photo }) {
+  const { t } = useT();
   const [name, setName] = useState(initialValues.name);
   const [duration, setDuration] = useState(initialValues.duration);
   const [price, setPrice] = useState(initialValues.price);
@@ -772,7 +775,7 @@ function ServiceModal({ title, initialValues, loading, onClose, onSubmit, submit
         <form onSubmit={handleSubmit}>
           {photo && (
             <div className="form-group">
-              <label>Photo</label>
+              <label>{t("Photo")}</label>
               <PhotoUpload
                 entity={photo.entity}
                 id={photo.id}
@@ -785,10 +788,10 @@ function ServiceModal({ title, initialValues, loading, onClose, onSubmit, submit
           )}
 
           <div className="form-group">
-            <label>Service Name *</label>
+            <label>{t("Service Name *")}</label>
             <input
               type="text"
-              placeholder="e.g., Haircut"
+              placeholder={t("e.g., Haircut")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -797,7 +800,7 @@ function ServiceModal({ title, initialValues, loading, onClose, onSubmit, submit
           </div>
 
           <div className="form-group">
-            <label>Duration (minutes) *</label>
+            <label>{t("Duration (minutes) *")}</label>
             <input
               type="number"
               placeholder="e.g., 60"
@@ -810,7 +813,7 @@ function ServiceModal({ title, initialValues, loading, onClose, onSubmit, submit
           </div>
 
           <div className="form-group">
-            <label>Price *</label>
+            <label>{t("Price *")}</label>
             <input
               type="number"
               placeholder="e.g., 50.00"
@@ -824,7 +827,7 @@ function ServiceModal({ title, initialValues, loading, onClose, onSubmit, submit
           </div>
 
           <div className="form-group">
-            <label>Cost *</label>
+            <label>{t("Cost *")}</label>
             <input
               type="number"
               placeholder="e.g., 10.00"
@@ -838,19 +841,19 @@ function ServiceModal({ title, initialValues, loading, onClose, onSubmit, submit
           </div>
 
           <div className="form-group">
-            <label>Status</label>
+            <label>{t("Status")}</label>
             <select value={String(isActive)} onChange={(e) => setIsActive(e.target.value === "true")} disabled={loading}>
-              <option value="true">Active</option>
-              <option value="false">Inactive</option>
+              <option value="true">{t("Active")}</option>
+              <option value="false">{t("Inactive")}</option>
             </select>
           </div>
 
           <div className="modal-actions">
             <button type="submit" disabled={loading}>
-              {loading ? "Saving..." : submitLabel}
+              {loading ? t("Saving...") : submitLabel}
             </button>
             <button type="button" className="secondary" onClick={onClose} disabled={loading}>
-              Cancel
+              {t("Cancel")}
             </button>
           </div>
         </form>
@@ -860,6 +863,7 @@ function ServiceModal({ title, initialValues, loading, onClose, onSubmit, submit
 }
 
 function ItemModal({ title, initialValues, loading, onClose, onSubmit, submitLabel, photo }) {
+  const { t } = useT();
   const [name, setName] = useState(initialValues.name);
   const [unit, setUnit] = useState(initialValues.unit);
   const [price, setPrice] = useState(initialValues.price);
@@ -896,7 +900,7 @@ function ItemModal({ title, initialValues, loading, onClose, onSubmit, submitLab
         <form onSubmit={handleSubmit}>
           {photo && (
             <div className="form-group">
-              <label>Photo</label>
+              <label>{t("Photo")}</label>
               <PhotoUpload
                 entity={photo.entity}
                 id={photo.id}
@@ -909,10 +913,10 @@ function ItemModal({ title, initialValues, loading, onClose, onSubmit, submitLab
           )}
 
           <div className="form-group">
-            <label>Item Name *</label>
+            <label>{t("Item Name *")}</label>
             <input
               type="text"
-              placeholder="e.g., Shampoo"
+              placeholder={t("e.g., Shampoo")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -921,10 +925,10 @@ function ItemModal({ title, initialValues, loading, onClose, onSubmit, submitLab
           </div>
 
           <div className="form-group">
-            <label>Unit *</label>
+            <label>{t("Unit *")}</label>
             <input
               type="text"
-              placeholder="e.g., pcs / ml / g"
+              placeholder={t("e.g., pcs / ml / g")}
               value={unit}
               onChange={(e) => setUnit(e.target.value)}
               required
@@ -933,7 +937,7 @@ function ItemModal({ title, initialValues, loading, onClose, onSubmit, submitLab
           </div>
 
           <div className="form-group">
-            <label>Price *</label>
+            <label>{t("Price *")}</label>
             <input
               type="number"
               placeholder="e.g., 20.00"
@@ -947,7 +951,7 @@ function ItemModal({ title, initialValues, loading, onClose, onSubmit, submitLab
           </div>
 
           <div className="form-group">
-            <label>Cost *</label>
+            <label>{t("Cost *")}</label>
             <input
               type="number"
               placeholder="e.g., 8.00"
@@ -961,7 +965,7 @@ function ItemModal({ title, initialValues, loading, onClose, onSubmit, submitLab
           </div>
 
           <div className="form-group">
-            <label>Stock Qty</label>
+            <label>{t("Stock Qty")}</label>
             <input
               type="number"
               placeholder="e.g., 10"
@@ -974,19 +978,19 @@ function ItemModal({ title, initialValues, loading, onClose, onSubmit, submitLab
           </div>
 
           <div className="form-group">
-            <label>Status</label>
+            <label>{t("Status")}</label>
             <select value={String(isActive)} onChange={(e) => setIsActive(e.target.value === "true")} disabled={loading}>
-              <option value="true">Active</option>
-              <option value="false">Inactive</option>
+              <option value="true">{t("Active")}</option>
+              <option value="false">{t("Inactive")}</option>
             </select>
           </div>
 
           <div className="modal-actions">
             <button type="submit" disabled={loading}>
-              {loading ? "Saving..." : submitLabel}
+              {loading ? t("Saving...") : submitLabel}
             </button>
             <button type="button" className="secondary" onClick={onClose} disabled={loading}>
-              Cancel
+              {t("Cancel")}
             </button>
           </div>
         </form>
@@ -997,6 +1001,7 @@ function ItemModal({ title, initialValues, loading, onClose, onSubmit, submitLab
 
 // Модалка для добавления/редактирования расходов
 function ExpenseModal({ title, loading, initialValues, onClose, onSubmit, submitLabel }) {
+  const { t } = useT();
   const [name, setName] = useState(initialValues.name);
 
   useEffect(() => {
@@ -1014,10 +1019,10 @@ function ExpenseModal({ title, loading, initialValues, onClose, onSubmit, submit
         <h3>{title}</h3>
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label>Expense Name *</label>
+            <label>{t("Expense Name *")}</label>
             <input
               type="text"
-              placeholder="e.g., Rent"
+              placeholder={t("e.g., Rent")}
               value={name}
               onChange={e => setName(e.target.value)}
               required
@@ -1025,8 +1030,8 @@ function ExpenseModal({ title, loading, initialValues, onClose, onSubmit, submit
             />
           </div>
           <div className="modal-actions">
-            <button type="submit" disabled={loading}>{loading ? "Saving..." : submitLabel}</button>
-            <button type="button" className="secondary" onClick={onClose} disabled={loading}>Cancel</button>
+            <button type="submit" disabled={loading}>{loading ? t("Saving...") : submitLabel}</button>
+            <button type="button" className="secondary" onClick={onClose} disabled={loading}>{t("Cancel")}</button>
           </div>
         </form>
       </div>

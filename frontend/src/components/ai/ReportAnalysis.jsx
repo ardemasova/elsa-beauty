@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { getAISummary } from "../../api/reportsApi";
 import "./ReportAnalysis.css";
+import { useT } from "../../i18n";
 
 export default function ReportAnalysis({ token }) {
+  const { t } = useT();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [summary, setSummary] = useState(null);
@@ -40,7 +42,7 @@ export default function ReportAnalysis({ token }) {
       setSummary(data);
     } catch (err) {
       console.error("Failed to generate summary:", err);
-      setError(err.message || "Failed to generate AI summary");
+      setError(t(err.message) || t("Failed to generate AI summary"));
     } finally {
       setLoading(false);
     }
@@ -50,11 +52,11 @@ export default function ReportAnalysis({ token }) {
     <div className="report-analysis">
       {/* Control Panel */}
       <div className="control-panel">
-        <h2>Generate Report Analysis</h2>
+        <h2>{t("Generate Report Analysis")}</h2>
         <div className="control-form">
           <div className="date-group">
             <div className="date-field">
-              <label>From Date</label>
+              <label>{t("From Date")}</label>
               <input
                 type="date"
                 name="from"
@@ -65,7 +67,7 @@ export default function ReportAnalysis({ token }) {
             </div>
             <div className="date-separator">→</div>
             <div className="date-field">
-              <label>To Date</label>
+              <label>{t("To Date")}</label>
               <input
                 type="date"
                 name="to"
@@ -83,13 +85,12 @@ export default function ReportAnalysis({ token }) {
           >
             {loading ? (
               <>
-                <span className="spinner">⏳</span>
-                Generating...
+                <span className="spinner"></span>
+                {t("Generating...")}
               </>
             ) : (
               <>
-                <span className="rocket">🚀</span>
-                Generate AI Analysis
+                {t("Generate AI Analysis")}
               </>
             )}
           </button>
@@ -99,9 +100,8 @@ export default function ReportAnalysis({ token }) {
       {/* Error Message */}
       {error && (
         <div className="error-message">
-          <span className="error-icon">⚠️</span>
           <div>
-            <strong>Error</strong>
+            <strong>{t("Error")}</strong>
             <p>{error}</p>
           </div>
         </div>
@@ -113,7 +113,6 @@ export default function ReportAnalysis({ token }) {
           {/* Headline */}
           <div className="headline-section">
             <h2 className="headline">
-              <span className="highlight-icon">✨</span>
               {summary.headline}
             </h2>
           </div>
@@ -122,8 +121,7 @@ export default function ReportAnalysis({ token }) {
           {summary.key_insights && summary.key_insights.length > 0 && (
             <div className="insights-section">
               <h3>
-                <span className="section-icon">💡</span>
-                Key Insights
+                {t("Key Insights")}
               </h3>
               <div className="insights-list">
                 {summary.key_insights.map((insight, idx) => (
@@ -140,8 +138,7 @@ export default function ReportAnalysis({ token }) {
           {summary.warnings && summary.warnings.length > 0 && (
             <div className="warnings-section">
               <h3>
-                <span className="section-icon">⚠️</span>
-                Warnings & Concerns
+                {t("Warnings & Concerns")}
               </h3>
               <div className="warnings-list">
                 {summary.warnings.map((warning, idx) => (
@@ -158,8 +155,7 @@ export default function ReportAnalysis({ token }) {
           {summary.recommendations && summary.recommendations.length > 0 && (
             <div className="recommendations-section">
               <h3>
-                <span className="section-icon">🎯</span>
-                Recommendations
+                {t("Recommendations")}
               </h3>
               <div className="recommendations-list">
                 {summary.recommendations.map((rec, idx) => (
@@ -175,7 +171,7 @@ export default function ReportAnalysis({ token }) {
           {/* Period Info */}
           <div className="period-info">
             <p>
-              Analysis for period: <strong>{dateRange.from}</strong> to{" "}
+              {t("Analysis for period:")} <strong>{dateRange.from}</strong> to{" "}
               <strong>{dateRange.to}</strong>
             </p>
           </div>
@@ -185,10 +181,9 @@ export default function ReportAnalysis({ token }) {
       {/* Empty State */}
       {!loading && !summary && !error && (
         <div className="empty-state">
-          <div className="empty-icon">🔍</div>
-          <p>Select a date range and click "Generate AI Analysis"</p>
+          <p>{t("Select a date range and click “{button}”", { button: t("Generate AI Analysis") })}</p>
           <p className="empty-subtitle">
-            AI will analyze your business metrics and provide insights
+            {t("AI will analyze your business metrics and provide insights")}
           </p>
         </div>
       )}

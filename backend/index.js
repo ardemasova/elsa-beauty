@@ -13,7 +13,7 @@ const rateLimit = require("express-rate-limit");
 const secret = process.env.ACCESS_TOKEN_SECRET || "";
 if (secret.length < 32) {
   console.error(
-    "❌ ACCESS_TOKEN_SECRET is missing or shorter than 32 characters.\n" +
+    "ACCESS_TOKEN_SECRET is missing or shorter than 32 characters.\n" +
       "   Generate one with:  node -e \"console.log(require('crypto').randomBytes(48).toString('base64url'))\""
   );
   process.exit(1);
@@ -171,7 +171,7 @@ app.use((err, req, res, next) => {
 if (require.main === module) {
   const PORT = Number(process.env.PORT) || 3000;
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`✅ Elsa ERP API running on port ${PORT}`);
+    console.log(`Elsa ERP API running on port ${PORT}`);
   });
 }
 
