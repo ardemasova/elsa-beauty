@@ -10,11 +10,11 @@ pool.on("connect", (client) => {
 
 migrateAll()
   .then(() => {
-    console.log("✅ Migrations complete");
+    console.log("Migrations complete");
     return pool.end();
   })
   .catch(async (err) => {
-    console.error("❌", err.message);
+    console.error("", err.message);
     await pool.end().catch(() => {});
     process.exit(1);
   });

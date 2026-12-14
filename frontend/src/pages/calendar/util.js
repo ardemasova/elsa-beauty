@@ -1,8 +1,8 @@
 export function hexToRgba(hex, a) {
-  const h = String(hex || "#03839a").replace("#", "");
+  const h = String(hex || "var(--brand-2)").replace("#", "");
   const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
   const n = parseInt(full, 16);
-  if (Number.isNaN(n)) return `rgba(3,131,154,${a})`;
+  if (Number.isNaN(n)) return `rgba(var(--brand-2-rgb),${a})`;
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
 

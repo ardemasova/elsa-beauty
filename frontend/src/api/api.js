@@ -94,7 +94,7 @@ export const updateMaster = (token, id, data) => apiRequest(`/masters/${id}`, "P
 export const deleteMaster = (token, id) => apiRequest(`/masters/${id}`, "DELETE", null, token);
 
 // Users
-// ✅ UPDATED: support optional tenant_id filter
+// Supports optional tenant_id filter
 export const fetchUsers = (token, params = {}) => {
   const query = params?.tenant_id ? `?tenant_id=${encodeURIComponent(params.tenant_id)}` : "";
   return apiRequest(`/users${query}`, "GET", null, token);

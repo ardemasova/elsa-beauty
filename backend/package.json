@@ -11,7 +11,8 @@
     "test": "node --test --test-concurrency=1 test/*.test.js",
     "demo-template": "node scripts/demo-template.js",
     "set-missing-vat": "node scripts/set-missing-vat.js",
-    "demo-data": "node scripts/demo-data.js"
+    "demo-data": "node scripts/demo-data.js",
+    "demo-accounts": "node scripts/demo-accounts.js"
   },
   "keywords": [],
   "author": "",

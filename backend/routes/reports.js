@@ -27,6 +27,10 @@ const router = express.Router();
 // AI is part of Pro and Enterprise (feature "ai_basic"); Standard gets 403.
 router.use(authenticateToken, requireFeature("ai_basic"), requireAdmin);
 
+// The AI answers in the user's interface language.
+const LANG_NAME = { en: "English", es: "Spanish", ru: "Russian" };
+const inLanguage = (req) => `\n\nWrite the whole answer in ${LANG_NAME[req.user.language] || "English"}.`;
+
 const eur = (v) => `${Number(v || 0).toFixed(2)} EUR`;
 const pct = (v) => (v === null || v === undefined ? "n/a" : `${v > 0 ? "+" : ""}${v}%`);
 
@@ -89,7 +93,7 @@ router.post("/admin-chat", async (req, res) => {
   try {
     const schema = await resolveTenantSchema(req);
     const stats = await aiStats(schema, from, to);
-    const answer = await generateAdminChatResponse(`${contextText(stats)}\n\nUser question: ${question}`);
+    const answer = await generateAdminChatResponse(`${contextText(stats)}\n\nUser question: ${question}${inLanguage(req)}`);
     res.json({ answer });
   } catch (err) {
     if (inputError(err, res)) return;
@@ -104,7 +108,7 @@ router.post("/ai-summary", async (req, res) => {
   try {
     const schema = await resolveTenantSchema(req);
     const stats = await aiStats(schema, from, to);
-    stats.extraContext = contextText(stats);
+    stats.extraContext = contextText(stats) + inLanguage(req);
     res.json(await generateReportSummary(stats));
   } catch (err) {
     if (inputError(err, res)) return;

@@ -23,7 +23,7 @@ router.use((req, res, next) => {
 // GET all services (admin + master)
 // =======================
 router.get("/", authenticateToken, requireFeature('items'), async (req, res) => {
-  // ✅ allow master to read services (needed for Dashboard / Appointments UI)
+  // allow master to read services (needed for Dashboard / Appointments UI)
   if (!["admin", "master"].includes(req.user.role)) {
     return res.status(403).json({ message: "Forbidden" });
   }

@@ -23,6 +23,9 @@ export const getCompanySettings = async (token) => {
     work_end: data.work_end || "20:00",
     work_days: Array.isArray(data.work_days) ? data.work_days.map(Number) : [1, 2, 3, 4, 5, 6],
     revenue_goal_month: data.revenue_goal_month ?? "",
+    theme: data.theme || "teal",
+    logo_url: data.logo_url || null,
+    id: data.id || null,
   };
 };
 
@@ -43,6 +46,8 @@ export const updateCompanySettings = async (token, formData) => {
     work_end: formData.work_end,
     work_days: formData.work_days,
     revenue_goal_month: formData.revenue_goal_month === "" ? null : Number(formData.revenue_goal_month),
+    theme: formData.theme,
+    ...(formData.logo_url === null ? { logo_url: null } : {}),
   };
 
   const response = await fetch(`${API_BASE}/settings/company`, {

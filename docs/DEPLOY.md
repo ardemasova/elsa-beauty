@@ -52,7 +52,7 @@ docker compose build backend
 docker compose run --rm backend npm run migrate
 ```
 
-В конце должно быть `✅ Migrations complete`. Строки `WARNING` прочитайте:
+В конце должно быть `Migrations complete`. Строки `WARNING` прочитайте:
 так помечаются, например, пользователи с одинаковым email в разных филиалах
 (их копии переименованы в `имя+dup2@...` и отключены).
 
@@ -302,3 +302,57 @@ sudo cp -r frontend-landing/dist/* /var/www/elsaerp/      # путь из root
 
 Проверка: на elsaerp.com откройте Pricing → Enterprise → Contact us и
 отправьте сообщение; письмо должно прийти на info@elsaerp.com.
+
+# Обновление: языки, демо на 14 дней, логотип и цвета (этап 7)
+
+Миграции: `public/004` (срок демо у аккаунтов, язык у пользователей; у уже
+выданных демо срок 14 дней отсчитывается от момента обновления) и
+`tenant/008` (логотип и палитра в настройках салона). Данные не меняются.
+
+```bash
+cd ~/ELSA_BEAUTY/ELSA_BEAUTY_git
+./scripts/backup.sh
+git checkout main && git pull
+docker compose build
+docker compose run --rm backend npm run migrate      # 004_demo_expiry_language.sql, 008_branding.sql
+docker compose up -d
+curl -s localhost:3000/api/health                    # {"ok":true}
+```
+
+## Ежедневная проверка демо-аккаунтов
+
+Команда раз в день: письмо «демо закончилось» (один раз), напоминание за
+3 дня до удаления и удаление демо через 30 дней после окончания. Трогает
+только демо-аккаунты.
+
+```bash
+docker compose run --rm backend npm run demo-accounts -- cleanup --dry-run   # что будет сделано
+crontab -e
+# добавить строку (каждый день в 04:10):
+10 4 * * * cd /home/elsa/ELSA_BEAUTY/ELSA_BEAUTY_git && docker compose run --rm backend npm run demo-accounts -- cleanup >> /home/elsa/backups/demo-accounts.log 2>&1
+```
+
+Ручное управление:
+
+```bash
+docker compose run --rm backend npm run demo-accounts -- list
+docker compose run --rm backend npm run demo-accounts -- extend --email a@b.com --days 7
+docker compose run --rm backend npm run demo-accounts -- upgrade --email a@b.com --plan pro
+```
+
+## Больше клиентов в демо (по желанию)
+
+```bash
+docker compose run --rm backend npm run demo-data -- --schema salon_demo --force --spread-clients
+docker compose run --rm backend npm run demo-template -- snapshot --from salon_demo --include-sample-data
+```
+
+Новые демо получают свои email и телефон в настройках, пустые адрес, NIF и
+банк и не получают товаров.
+
+## После обновления
+
+- Язык: переключатель внизу меню или Settings → Language, у каждого свой.
+- Settings → Logo and colours: загрузите логотип (сначала сохраните данные
+  компании), выберите палитру и нажмите Save Settings. Логотип появится в
+  меню, в счетах и в печатных отчётах.

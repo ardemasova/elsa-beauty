@@ -1,12 +1,12 @@
 /* Reports screen. Colours follow the app palette (App.css):
-   teal #005067 / #03839a = money in, rose #b96c86 = money out / losses. */
+   teal var(--brand) / var(--brand-2) = money in, rose var(--accent) = money out / losses. */
 .rp {
   --rp-ink: #1f2937;
   --rp-muted: #6b7280;
   --rp-line: #e5e7eb;
-  --rp-teal: #005067;
-  --rp-teal-2: #03839a;
-  --rp-rose: #b96c86;
+  --rp-teal: var(--brand);
+  --rp-teal-2: var(--brand-2);
+  --rp-rose: var(--accent);
   --rp-wash: #f3f8f9;
   color: var(--rp-ink);
   padding: 28px 32px 48px;
@@ -303,4 +303,8 @@
   .rp-table th button { all: unset; display: inline !important; }
 
   .rp-footnote { font-size: 9px; margin-top: 8px; max-width: none; }
+}
+@media print {
+  .rp-print-header__logo--own { background: transparent; width: auto; max-width: 140px; }
+  .rp-print-header__logo--own img { width: auto; max-width: 140px; max-height: 52px; object-fit: contain; }
 }

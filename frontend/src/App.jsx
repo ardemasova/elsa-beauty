@@ -15,11 +15,23 @@ import Settings from "./pages/Settings";
 const Reports = lazy(() => import("./pages/Reports"));
 import AiAssistant from "./pages/AIAssistant";
 import Invoice from "./pages/Invoice";
+import { DemoBanner, DemoEndedGate } from "./components/DemoStatus";
+import { loadBranding } from "./branding";
+import { translate, useT } from "./i18n";
 import "./App.css";
 
 function App() {
   const [isAuth, setIsAuth] = useState(!!localStorage.getItem("token"));
   const [isNavbarCollapsed, setIsNavbarCollapsed] = useState(false);
+  const { lang } = useT();
+
+  // the branch's palette and logo (again after switching branch)
+  useEffect(() => {
+    if (isAuth) loadBranding();
+    const on = () => localStorage.getItem("token") && loadBranding();
+    window.addEventListener("tokenChanged", on);
+    return () => window.removeEventListener("tokenChanged", on);
+  }, [isAuth]);
 
   useEffect(() => {
     const handleTokenChange = () => {
@@ -32,12 +44,15 @@ function App() {
 
   return (
     <Router>
+      <DemoEndedGate>
       {isAuth && (
         <Navbar onCollapsedChange={(collapsed) => setIsNavbarCollapsed(collapsed)} />
       )}
 
       <main className={`${isAuth ? "main-with-navbar" : ""} ${isAuth && isNavbarCollapsed ? "navbar-collapsed" : ""}`}>
-        <Routes>
+        {isAuth && <DemoBanner />}
+        {/* key: a language change redraws every page in the new language */}
+        <Routes key={lang}>
           <Route path="/login" element={<Login />} />
 
           <Route
@@ -116,7 +131,7 @@ function App() {
             path="/reports"
             element={
               <ProtectedRoute>
-                <Suspense fallback={<div style={{ padding: 32, color: "#6b7280" }}>Loading reports…</div>}>
+                <Suspense fallback={<div style={{ padding: 32, color: "#6b7280" }}>{translate("Loading…")}</div>}>
                   <Reports />
                 </Suspense>
               </ProtectedRoute>
@@ -147,6 +162,7 @@ function App() {
           <Route path="*" element={<Navigate to={isAuth ? "/dashboard" : "/login"} replace />} />
         </Routes>
       </main>
+      </DemoEndedGate>
     </Router>
   );
 }

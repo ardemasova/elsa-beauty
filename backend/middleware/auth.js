@@ -48,8 +48,9 @@ function signToken(ctx) {
  */
 async function loadContext(userId, tenantId) {
   const { rows } = await db.query(
-    `SELECT u.id, u.email, u.name, u.role AS account_role, u.is_active, u.account_id, u.token_version,
-            a.is_active AS account_active, a.name AS account_name, a.is_demo,
+    `SELECT u.id, u.email, u.name, u.role AS account_role, u.is_active, u.account_id, u.token_version, u.language,
+            a.is_active AS account_active, a.name AS account_name, a.is_demo, a.demo_expires_at,
+            (a.is_demo AND a.demo_expires_at IS NOT NULL AND a.demo_expires_at <= now()) AS demo_expired,
             t.id AS tenant_id, t.name AS tenant_name, t.schema_name, t.is_active AS tenant_active,
             t.account_id AS tenant_account_id,
             EXISTS (SELECT 1 FROM public.user_tenants ut
@@ -73,6 +74,9 @@ async function loadContext(userId, tenantId) {
     accountName: r.account_name,
     accountRole: r.account_role,
     isDemo: r.is_demo,
+    demoExpiresAt: r.demo_expires_at,
+    demoExpired: r.demo_expired,
+    language: r.language || "en",
     isOwner,
     tenant: null,
     role: isOwner ? "admin" : r.account_role,
@@ -130,6 +134,7 @@ function attach(req, ctx) {
     accountId: ctx.accountId,
     tenantId: ctx.tenant?.id || null,
     schema_name: ctx.tenant?.schema || null,
+    language: ctx.language,
   };
 }
 
@@ -165,6 +170,11 @@ function authenticate({ requireTenant = false } = {}) {
         ctx = { ...ctx, tenantDenied: false, tenant: null };
       }
       if (requireTenant && !ctx.tenant) return res.status(400).json({ message: "Select a branch first" });
+      // An ended demo keeps its login (to see the "demo ended" screen and
+      // upgrade) but no longer reaches the salon's data.
+      if (requireTenant && ctx.demoExpired) {
+        return res.status(402).json({ message: "Your demo period has ended", code: "DEMO_EXPIRED" });
+      }
       attach(req, ctx);
       next();
     } catch (err) {

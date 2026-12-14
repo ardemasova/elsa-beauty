@@ -356,6 +356,62 @@ test("demo sign-up creates a separate account from the frozen template", async (
   assert.equal(dup.status, 409);
 });
 
+test("demo: own details only, no products, 14 days, then blocked, emailed and deleted", async () => {
+  await db.query(`UPDATE salon_demo.settings SET address = 'Calle Real 1', vat_number = 'B123', bank_account = 'ES00'`);
+  await db.query(`INSERT INTO salon_demo.items (name, price, cost, unit, stock_qty) VALUES ('Shampoo', 10, 4, 'pcs', 5)`);
+  execFileSync(process.execPath, [path.join(__dirname, "..", "scripts", "demo-template.js"), "snapshot", "--from", "salon_demo", "--include-sample-data"], { env: process.env, stdio: "pipe" });
+
+  const r = await api("POST", "/api/demo-register", {
+    body: { email: "trial@test.com", name: "Trial", phone: "+34 600 111 222" },
+    headers: { "Accept-Language": "es-ES,es;q=0.9,en;q=0.8" },
+  });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  // the browser's language becomes the new login's language (and the email's)
+  assert.equal((await db.query(`SELECT language FROM public.users WHERE email = 'trial@test.com'`)).rows[0].language, "es");
+  const acc = (await db.query(
+    `SELECT a.id, a.demo_expires_at, t.schema_name FROM public.accounts a JOIN public.tenants t ON t.account_id = a.id
+       JOIN public.users u ON u.account_id = a.id WHERE u.email = 'trial@test.com'`
+  )).rows[0];
+  const days = (new Date(acc.demo_expires_at) - Date.now()) / 86400000;
+  assert.ok(days > 13.9 && days <= 14, `demo ends in ${days} days`);
+  const st = (await db.query(`SELECT email, phone, address, vat_number, bank_account FROM "${acc.schema_name}".settings`)).rows[0];
+  assert.deepEqual(st, { email: "trial@test.com", phone: "+34 600 111 222", address: null, vat_number: null, bank_account: null });
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM "${acc.schema_name}".items`)).rows[0].n, 0);
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM "${acc.schema_name}".payments WHERE item_id IS NOT NULL`)).rows[0].n, 0);
+
+  // log in, then let the demo end
+  await db.query(`UPDATE public.users SET password_hash = (SELECT password_hash FROM public.users WHERE email = 'admin@demo.com') WHERE email = 'trial@test.com'`);
+  const login = await api("POST", "/api/auth/login", { body: { email: "trial@test.com", password: "password123" } });
+  assert.equal(login.status, 200);
+  const tok = login.data.token;
+  assert.equal(login.data.account.demoExpired, false);
+  assert.equal((await api("GET", "/api/clients", { token: tok })).status, 200);
+
+  await db.query(`UPDATE public.accounts SET demo_expires_at = now() - interval '1 day' WHERE id = $1`, [acc.id]);
+  const blocked = await api("GET", "/api/clients", { token: tok });
+  assert.equal(blocked.status, 402);
+  assert.equal(blocked.data.code, "DEMO_EXPIRED");
+  const me = await api("GET", "/api/auth/me", { token: tok });
+  assert.equal(me.status, 200);
+  assert.equal(me.data.account.demoExpired, true);
+
+  const run = (...a) => execFileSync(process.execPath, [path.join(__dirname, "..", "scripts", "demo-accounts.js"), ...a], { env: { ...process.env, MAIL_TRANSPORT: "json" }, stdio: "pipe" }).toString();
+  assert.match(run("cleanup"), /emailed trial@test.com: demo ended/);
+  assert.doesNotMatch(run("cleanup"), /trial@test.com/); // only once
+
+  // extend brings it back
+  assert.match(run("extend", "--email", "trial@test.com", "--days", "7"), /extended/);
+  assert.equal((await api("GET", "/api/clients", { token: tok })).status, 200);
+
+  // ended 31 days ago -> deleted; a paying account is never touched
+  await db.query(`UPDATE public.accounts SET demo_expires_at = now() - interval '31 days' WHERE id = $1`, [acc.id]);
+  assert.match(run("cleanup"), /deleted trial@test.com/);
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM public.accounts WHERE id = $1`, [acc.id])).rows[0].n, 0);
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM information_schema.schemata WHERE schema_name = $1`, [acc.schema_name])).rows[0].n, 0);
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM public.users WHERE email = 'trial@test.com'`)).rows[0].n, 0);
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM public.tenants WHERE schema_name = 'salon_demo'`)).rows[0].n, 1);
+});
+
 // --- Findings of the independent review -----------------------------------------
 
 test("legacy data: case-duplicate emails and orphaned payments did not block the migration", async () => {
@@ -482,4 +538,42 @@ test("split-users gives remaining shared-demo users their own demo, keeping thei
   // the admin who stayed cannot see the moved user any more
   const list = await api("GET", "/api/users", { token: adminToken });
   assert.ok(!list.data.some((u) => u.email === before.rows[0].email));
+});
+
+// --- Languages and branding -------------------------------------------------------
+
+test("each user keeps their own interface language", async () => {
+  const bad = await api("PUT", "/api/auth/language", { token: masterToken, body: { language: "de" } });
+  assert.equal(bad.status, 400);
+  const ok = await api("PUT", "/api/auth/language", { token: masterToken, body: { language: "ru" } });
+  assert.equal(ok.status, 200, JSON.stringify(ok.data));
+  const me = await login("master@demo.com");
+  assert.equal(me.user.language, "ru");
+  assert.equal((await login("admin@demo.com")).user.language, "en");
+  await api("PUT", "/api/auth/language", { token: masterToken, body: { language: "en" } });
+});
+
+test("emails are written in the person's language", () => {
+  const { texts, pickLanguage } = require("../services/mailText");
+  assert.equal(pickLanguage(undefined, "ru-RU,ru;q=0.9"), "ru");
+  assert.equal(pickLanguage("xx", "de-DE"), "en");
+  assert.equal(pickLanguage("es", "ru"), "es");
+  assert.equal(texts("es")("hi", { name: "Ana" }), "Hola, Ana:");
+  assert.equal(texts("fr")("accessTitle"), "Your demo is ready");
+});
+
+test("branch colours and logo: admin sets them, masters cannot", async () => {
+  const URL = "/api/settings/company";
+  const name = (await api("GET", URL, { token: adminToken })).data.name || "Salon";
+  const bad = await api("PUT", URL, { token: adminToken, body: { name, theme: "rainbow" } });
+  assert.equal(bad.status, 400);
+  const set = await api("PUT", URL, { token: adminToken, body: { name, theme: "plum" } });
+  assert.equal(set.status, 200, JSON.stringify(set.data));
+  const got = await api("GET", URL, { token: masterToken });
+  assert.equal(got.status, 200);
+  assert.equal(got.data.theme, "plum");
+  assert.ok("logo_url" in got.data);
+  const master = await api("PUT", URL, { token: masterToken, body: { name, theme: "teal" } });
+  assert.equal(master.status, 403);
+  await api("PUT", URL, { token: adminToken, body: { name, theme: "teal" } });
 });

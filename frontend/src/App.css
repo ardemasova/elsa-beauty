@@ -5,10 +5,20 @@
 }
 
 :root {
-  /* Global palette */
-  --nav-bg: #005067;
-  --nav-accent: #03839a;
-  --nav-accent-2: #b96c86;
+  /* Colour palette. Each salon can pick another one in Settings
+     (data-theme on <html>); everything uses these variables. */
+  --brand: #005067;          /* menu, headings */
+  --brand-rgb: 0, 80, 103;
+  --brand-2: #03839a;        /* links, secondary accents */
+  --brand-2-rgb: 3, 131, 154;
+  --accent: #b96c86;         /* main buttons, highlights */
+  --accent-rgb: 185, 108, 134;
+  --accent-dark: #a65e76;    /* button hover */
+  --accent-soft: #feb9c7;    /* light text on the menu */
+
+  --nav-bg: var(--brand);
+  --nav-accent: var(--brand-2);
+  --nav-accent-2: var(--accent);
 
   --border: #e5e7eb;
   --text: #374151;
@@ -184,4 +194,29 @@ textarea:focus {
   main.main-with-navbar.navbar-collapsed {
     margin-left: 80px;
   }
+}
+/* ---------- palettes ---------- */
+:root[data-theme="plum"] {
+  --brand: #4a2c4f; --brand-rgb: 74, 44, 79;
+  --brand-2: #7d4f83; --brand-2-rgb: 125, 79, 131;
+  --accent: #c27a4e; --accent-rgb: 194, 122, 78;
+  --accent-dark: #a5633a; --accent-soft: #f6d3b8;
+}
+:root[data-theme="forest"] {
+  --brand: #23463a; --brand-rgb: 35, 70, 58;
+  --brand-2: #3d7a5f; --brand-2-rgb: 61, 122, 95;
+  --accent: #b8694f; --accent-rgb: 184, 105, 79;
+  --accent-dark: #9b543c; --accent-soft: #f3cdbf;
+}
+:root[data-theme="night"] {
+  --brand: #1f2a44; --brand-rgb: 31, 42, 68;
+  --brand-2: #44608f; --brand-2-rgb: 68, 96, 143;
+  --accent: #a8823c; --accent-rgb: 168, 130, 60;
+  --accent-dark: #8c6a2c; --accent-soft: #ecd9a8;
+}
+:root[data-theme="blush"] {
+  --brand: #6e3346; --brand-rgb: 110, 51, 70;
+  --brand-2: #a14f69; --brand-2-rgb: 161, 79, 105;
+  --accent: #2f7781; --accent-rgb: 47, 119, 129;
+  --accent-dark: #235c64; --accent-soft: #f9cbd6;
 }

@@ -1,3 +1,5 @@
+import { getLocale } from "../../i18n";
+
 // Calendar periods for the dashboard and the calendar. Weeks start on Monday
 // (Spain). Dates are local calendar days as "YYYY-MM-DD".
 
@@ -51,10 +53,10 @@ export function withYear(anchor, year) {
   return d;
 }
 
-const fmt = (d, opts, locale = "en-GB") => d.toLocaleDateString(locale, opts);
+const fmt = (d, opts, locale = getLocale()) => d.toLocaleDateString(locale, opts);
 
 /** Range label without the year (the year has its own selector). */
-export function periodLabel(period, anchor, locale) {
+export function periodLabel(period, anchor, locale = getLocale()) {
   const r = periodRange(period, anchor);
   const a = parseDay(r.from);
   const b = parseDay(r.to);
@@ -65,7 +67,7 @@ export function periodLabel(period, anchor, locale) {
     : `${fmt(a, { day: "numeric", month: "short" }, locale)} – ${fmt(b, { day: "numeric", month: "short" }, locale)}`;
 }
 
-export const weekdayShort = (iso, locale = "en-GB") => fmt(parseDay(iso), { weekday: "short" }, locale);
-export const dayMonth = (iso, locale = "en-GB") => fmt(parseDay(iso), { day: "numeric", month: "short" }, locale);
-export const fullDay = (iso, locale = "en-GB") =>
+export const weekdayShort = (iso, locale = getLocale()) => fmt(parseDay(iso), { weekday: "short" }, locale);
+export const dayMonth = (iso, locale = getLocale()) => fmt(parseDay(iso), { day: "numeric", month: "short" }, locale);
+export const fullDay = (iso, locale = getLocale()) =>
   fmt(parseDay(iso), { weekday: "long", day: "numeric", month: "long", year: "numeric" }, locale);

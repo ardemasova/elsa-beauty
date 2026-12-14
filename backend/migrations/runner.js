@@ -106,7 +106,7 @@ async function migrateAll(log = console.log) {
       try {
         await migrateTenantSchema(client, schema, log);
       } catch (err) {
-        log(`  ❌ ${err.message}`);
+        log(`  ${err.message}`);
         failed.push(schema);
       }
     }

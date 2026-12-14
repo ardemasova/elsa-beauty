@@ -35,7 +35,7 @@ router.get("/", authenticateToken, requireFeature('appointments'), async (req, r
         s.duration
       FROM ${schema}.appointments a
       JOIN ${schema}.masters m ON a.master_id = m.id
-      -- ✅ client может быть NULL для Day Off => LEFT JOIN
+      -- client может быть NULL для Day Off => LEFT JOIN
       LEFT JOIN ${schema}.clients c ON a.client_id = c.id
       JOIN ${schema}.services s ON a.service_id = s.id
       WHERE 1=1
@@ -111,7 +111,7 @@ router.get("/:id", authenticateToken, requireFeature('appointments'), async (req
         s.duration
       FROM ${schema}.appointments a
       JOIN ${schema}.masters m ON a.master_id = m.id
-      -- ✅ client может быть NULL для Day Off => LEFT JOIN
+      -- client может быть NULL для Day Off => LEFT JOIN
       LEFT JOIN ${schema}.clients c ON a.client_id = c.id
       JOIN ${schema}.services s ON a.service_id = s.id
       WHERE a.id = $1
@@ -150,7 +150,7 @@ router.post("/", authenticateToken, requireFeature('appointments'), async (req, 
   const userId = req.user.userId;
   const role = req.user.role;
 
-  // ✅ client_id is not always required anymore (Day Off)
+  // client_id is not always required anymore (Day Off)
   if (!master_id || !service_id || !start_time) {
     return res.status(400).json({
       message: "master_id, service_id, start_time required",
@@ -168,7 +168,7 @@ router.post("/", authenticateToken, requireFeature('appointments'), async (req, 
       schema,
     });
 
-    // ✅ Load service: duration + name (need name to detect Day Off)
+    // Load service: duration + name (need name to detect Day Off)
     const serviceResult = await db.query(
       `SELECT duration, name FROM ${schema}.services WHERE id = $1`,
       [service_id]
@@ -181,7 +181,7 @@ router.post("/", authenticateToken, requireFeature('appointments'), async (req, 
     const serviceName = String(serviceResult.rows[0].name || "").trim().toLowerCase();
     const isDayOff = serviceName === "day off";
 
-    // ✅ Enforce rule:
+    // Enforce rule:
     // - Day Off => client_id must be empty/null
     // - Other services => client_id required
     const hasClient =
@@ -257,7 +257,7 @@ router.post("/", authenticateToken, requireFeature('appointments'), async (req, 
         status,
         created_at
       `,
-      // ✅ if Day Off -> store NULL
+      // if Day Off -> store NULL
       [master_id, isDayOff ? null : client_id, service_id, start_time_utc, end_time_utc]
     );
 
@@ -288,7 +288,7 @@ router.put("/:id", authenticateToken, requireFeature('appointments'), async (req
   const userId = req.user.userId;
   const role = req.user.role;
 
-  // ✅ client_id is not always required anymore (Day Off)
+  // client_id is not always required anymore (Day Off)
   if (!master_id || !service_id || !start_time) {
     return res.status(400).json({
       message: "master_id, service_id, start_time required",
@@ -319,7 +319,7 @@ router.put("/:id", authenticateToken, requireFeature('appointments'), async (req
       }
     }
 
-    // ✅ load service name + duration
+    // load service name + duration
     const serviceResult = await db.query(`SELECT duration, name FROM ${schema}.services WHERE id = $1`, [service_id]);
 
     if (serviceResult.rows.length === 0) {

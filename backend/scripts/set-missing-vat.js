@@ -75,16 +75,16 @@ const flag = (n) => process.argv.includes(`--${n}`);
       }
     } catch (err) {
       await client.query("ROLLBACK").catch(() => {});
-      console.error(`❌ ${t.schema_name}: ${err.message}`);
+      console.error(`${t.schema_name}: ${err.message}`);
       process.exitCode = 1;
     } finally {
       client.release();
     }
   }
-  console.log(dry ? `Dry run: ${total} payment(s) would change.` : `✅ ${total} payment(s) updated.`);
+  console.log(dry ? `Dry run: ${total} payment(s) would change.` : `${total} payment(s) updated.`);
   await pool.end();
 })().catch(async (err) => {
-  console.error("❌", err.message);
+  console.error("", err.message);
   await pool.end().catch(() => {});
   process.exit(1);
 });

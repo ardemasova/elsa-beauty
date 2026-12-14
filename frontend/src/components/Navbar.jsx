@@ -16,6 +16,9 @@ import SettingsIcon from "../assets/icons/settings.svg";
 import AIIcon from "../assets/icons/AI.svg";
 
 import { changePassword, clearSession, getSession, getTokenPayload, reloadSession, switchTenant } from "../auth/session";
+import { LANGUAGES, useT } from "../i18n";
+import { getBranding } from "../branding";
+import { toAbsoluteUploadUrl } from "../api/uploadApi";
 
 function getRoleFromToken(token) {
   return getTokenPayload(token)?.role || null;
@@ -23,6 +26,7 @@ function getRoleFromToken(token) {
 
 /** Branch selector: shown when the user can work in more than one branch. */
 function BranchSwitcher({ collapsed }) {
+  const { t } = useT();
   const [session, setSession] = useState(() => getSession());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -37,7 +41,7 @@ function BranchSwitcher({ collapsed }) {
   if (collapsed || !current) return null;
 
   if (tenants.length < 2) {
-    return <div className="branch-current" title="Current branch">{current.name}</div>;
+    return <div className="branch-current" title={t("Current branch")}>{current.name}</div>;
   }
 
   const onChange = async (e) => {
@@ -55,7 +59,7 @@ function BranchSwitcher({ collapsed }) {
 
   return (
     <div className="branch-switcher">
-      <label htmlFor="branch-select">Branch</label>
+      <label htmlFor="branch-select">{t("Branch")}</label>
       <select id="branch-select" value={current.id} onChange={onChange} disabled={busy}>
         {tenants.map((t) => (
           <option key={t.id} value={t.id}>{t.name}</option>
@@ -67,6 +71,7 @@ function BranchSwitcher({ collapsed }) {
 }
 
 function ChangePasswordModal({ onClose }) {
+  const { t } = useT();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [repeat, setRepeat] = useState("");
@@ -75,12 +80,12 @@ function ChangePasswordModal({ onClose }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (next.length < 10) return setMsg({ type: "error", text: "New password must be at least 10 characters" });
-    if (next !== repeat) return setMsg({ type: "error", text: "Passwords do not match" });
+    if (next.length < 10) return setMsg({ type: "error", text: t("New password must be at least 10 characters") });
+    if (next !== repeat) return setMsg({ type: "error", text: t("Passwords do not match") });
     setBusy(true);
     try {
       await changePassword(current, next);
-      setMsg({ type: "ok", text: "Password changed" });
+      setMsg({ type: "ok", text: t("Password changed") });
       setTimeout(onClose, 1200);
     } catch (err) {
       setMsg({ type: "error", text: err.message });
@@ -92,26 +97,26 @@ function ChangePasswordModal({ onClose }) {
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-        <h3>Change password</h3>
+        <h3>{t("Change password")}</h3>
         <form onSubmit={submit}>
           {msg.text && (
             <p className={msg.type === "ok" ? "success-message" : "error-message"}>{msg.text}</p>
           )}
           <div className="form-group">
-            <label>Current password</label>
+            <label>{t("Current password")}</label>
             <input type="password" value={current} onChange={(e) => setCurrent(e.target.value)} required autoComplete="current-password" />
           </div>
           <div className="form-group">
-            <label>New password (min. 10 characters)</label>
+            <label>{t("New password (min. 10 characters)")}</label>
             <input type="password" value={next} onChange={(e) => setNext(e.target.value)} required minLength={10} autoComplete="new-password" />
           </div>
           <div className="form-group">
-            <label>Repeat new password</label>
+            <label>{t("Repeat new password")}</label>
             <input type="password" value={repeat} onChange={(e) => setRepeat(e.target.value)} required autoComplete="new-password" />
           </div>
           <div className="modal-actions">
-            <button type="submit" disabled={busy}>{busy ? "Saving..." : "Change password"}</button>
-            <button type="button" className="secondary" onClick={onClose} disabled={busy}>Cancel</button>
+            <button type="submit" disabled={busy}>{busy ? t("Saving...") : t("Change password")}</button>
+            <button type="button" className="secondary" onClick={onClose} disabled={busy}>{t("Cancel")}</button>
           </div>
         </form>
       </div>
@@ -120,6 +125,13 @@ function ChangePasswordModal({ onClose }) {
 }
 
 export default function Navbar({ onCollapsedChange }) {
+  const { t, lang, setLang } = useT();
+  const [branding, setBranding] = useState(() => getBranding());
+  useEffect(() => {
+    const on = (e) => setBranding(e.detail);
+    window.addEventListener("brandingChanged", on);
+    return () => window.removeEventListener("brandingChanged", on);
+  }, []);
   // AI is part of Pro and Enterprise. Older saved sessions have no feature
   // list: show AI until the server says otherwise.
   const savedFeatures = getSession()?.features;
@@ -175,30 +187,30 @@ export default function Navbar({ onCollapsedChange }) {
   const navSections = useMemo(() => {
     const sections = [
       {
-        title: "Main",
+        title: t("Main"),
         items: [
-          { path: "/dashboard", label: "Dashboard", icon: dashboardIcon },
-          { path: "/appointments", label: "Appointments", icon: appointmentsIcon },
-          { path: "/payments", label: "Invoices", icon: paymentsIcon },
+          { path: "/dashboard", label: t("Dashboard"), icon: dashboardIcon },
+          { path: "/appointments", label: t("Appointments"), icon: appointmentsIcon },
+          { path: "/payments", label: t("Invoices"), icon: paymentsIcon },
         ],
       },
       {
-        title: "Management",
+        title: t("Management"),
         items: [
-          { path: "/clients", label: "Partners", icon: clientsIcon },
+          { path: "/clients", label: t("Partners"), icon: clientsIcon },
           // hide for master
-          ...(isMaster ? [] : [{ path: "/masters", label: "Masters", icon: mastersIcon }]),
-          { path: "/services", label: "Items", icon: ItemsIcon },
+          ...(isMaster ? [] : [{ path: "/masters", label: t("Masters"), icon: mastersIcon }]),
+          { path: "/services", label: t("Items"), icon: ItemsIcon },
           // hide for master
-          ...(isMaster ? [] : [{ path: "/users", label: "Users", icon: usersIcon }]),
+          ...(isMaster ? [] : [{ path: "/users", label: t("Users"), icon: usersIcon }]),
         ],
       },
       {
-        title: "Reports",
+        title: t("Reports"),
         items: [
-          { path: "/reports", label: "Reports", icon: reportsIcon },
+          { path: "/reports", label: t("Reports"), icon: reportsIcon },
           // AI is in Pro and Enterprise only
-          ...(isMaster || !hasAI ? [] : [{ path: "/ai-assistant", label: "AI Assistant", icon: AIIcon }]),
+          ...(isMaster || !hasAI ? [] : [{ path: "/ai-assistant", label: t("AI Assistant"), icon: AIIcon }]),
         ],
       },
       // hide Settings section entirely for master
@@ -206,14 +218,14 @@ export default function Navbar({ onCollapsedChange }) {
         ? []
         : [
             {
-              title: "System",
-              items: [{ path: "/settings", label: "Settings", icon: SettingsIcon }],
+              title: t("System"),
+              items: [{ path: "/settings", label: t("Settings"), icon: SettingsIcon }],
             },
           ]),
     ];
 
     return sections;
-  }, [isMaster, hasAI]);
+  }, [isMaster, hasAI, t]);
 
   return (
     <>
@@ -221,7 +233,7 @@ export default function Navbar({ onCollapsedChange }) {
       <button
         className={`hamburger-btn ${isMobileOpen ? "is-open" : ""}`}
         onClick={() => setIsMobileOpen((v) => !v)}
-        aria-label={isMobileOpen ? "Close menu" : "Open menu"}
+        aria-label={isMobileOpen ? t("Close menu") : t("Open menu")}
       >
         <span />
         <span />
@@ -235,13 +247,20 @@ export default function Navbar({ onCollapsedChange }) {
 
       <aside className={`navbar-sidebar ${isCollapsed ? "collapsed" : ""} ${isMobileOpen ? "mobile-open" : ""}`}>
         <div className="navbar-logo">
-          <img src={logo} alt="ELSA Beauty" className="logo-image" />
+          {branding?.logo_url ? (
+            <span className="logo-custom">
+              <img src={toAbsoluteUploadUrl(branding.logo_url)} alt={getSession()?.currentTenant?.name || "Logo"} />
+            </span>
+          ) : (
+            <img src={logo} alt="ELSA Beauty" className="logo-image" />
+          )}
           <button
             className="toggle-btn"
             onClick={() => setIsCollapsed((v) => !v)}
-            title={isCollapsed ? "Expand" : "Collapse"}
+            title={isCollapsed ? t("Expand") : t("Collapse")}
+            aria-label={isCollapsed ? t("Expand") : t("Collapse")}
           >
-            <img src={toggleIcon} alt="Toggle" className="toggle-icon" />
+            <img src={toggleIcon} alt="" className="toggle-icon" />
           </button>
         </div>
 
@@ -260,7 +279,7 @@ export default function Navbar({ onCollapsedChange }) {
                   title={isCollapsed ? item.label : ""}
                   onClick={closeMobileMenu}
                 >
-                  <img src={item.icon} alt={item.label} className="nav-icon" />
+                  <img src={item.icon} alt="" className="nav-icon" />
                   <span>{item.label}</span>
                 </Link>
               ))}
@@ -269,14 +288,24 @@ export default function Navbar({ onCollapsedChange }) {
         </nav>
 
         {!isCollapsed && (
-          <button className="navbar-password" type="button" onClick={() => setShowPassword(true)}>
-            Change password
-          </button>
+          <div className="navbar-footer-tools">
+            <label className="navbar-lang">
+              <span className="sr-only">{t("Language")}</span>
+              <select value={lang} onChange={(e) => setLang(e.target.value)} aria-label={t("Language")}>
+                {LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code}>{l.label}</option>
+                ))}
+              </select>
+            </label>
+            <button className="navbar-password" type="button" onClick={() => setShowPassword(true)}>
+              {t("Change password")}
+            </button>
+          </div>
         )}
 
-        <button className="navbar-logout" onClick={logout} title={isCollapsed ? "Logout" : ""}>
-          <img src={logoutIcon} alt="Logout" className="nav-icon" />
-          <span>Logout</span>
+        <button className="navbar-logout" onClick={logout} title={isCollapsed ? t("Logout") : ""}>
+          <img src={logoutIcon} alt="" className="nav-icon" />
+          <span>{t("Logout")}</span>
         </button>
       </aside>
 

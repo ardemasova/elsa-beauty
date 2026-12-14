@@ -4,6 +4,7 @@ import PhotoUpload from "../components/PhotoUpload";
 import Avatar from "../components/Avatar";
 import { exportRowsToExcel } from "../utils/exportExcel";
 import "./Appointments.css";
+import { translate, useT } from "../i18n";
 
 const AVATAR_SIZE = 54;
 
@@ -16,6 +17,7 @@ function AvatarCell({ url, alt }) {
 }
 
 export default function Masters() {
+  const { t } = useT();
   const token = localStorage.getItem("token");
 
   const [masters, setMasters] = useState([]);
@@ -54,7 +56,7 @@ export default function Masters() {
 
   const getUserEmail = (userId) => {
     const user = users.find((u) => String(u.id) === String(userId));
-    return user ? user.email : "Unknown";
+    return user ? user.email : translate("Unknown");
   };
 
   const handleCreate = async (payload) => {
@@ -66,7 +68,7 @@ export default function Masters() {
       await loadMasters();
       return created;
     } catch (err) {
-      setError(err.message || "Failed to create master");
+      setError(t(err.message) || t("Failed to create master"));
       throw err;
     } finally {
       setLoading(false);
@@ -81,7 +83,7 @@ export default function Masters() {
       setEditingMaster(null);
       await loadMasters();
     } catch (err) {
-      setError(err.message || "Failed to update master");
+      setError(t(err.message) || t("Failed to update master"));
     } finally {
       setLoading(false);
     }
@@ -95,7 +97,7 @@ export default function Masters() {
       setDeleteConfirmId(null);
       await loadMasters();
     } catch (err) {
-      setError(err.message || "Failed to delete master");
+      setError(t(err.message) || t("Failed to delete master"));
     } finally {
       setLoading(false);
     }
@@ -112,20 +114,20 @@ export default function Masters() {
 
     const fileName = `masters_${new Date().toISOString().slice(0, 10)}.xlsx`;
 
-    exportRowsToExcel(rows, "Masters", fileName).catch((e) => alert("Export failed: " + e.message));
+    exportRowsToExcel(rows, "Masters", fileName).catch((e) => alert(`${t("Export failed")}: ${e.message}`));
   };
 
   return (
     <div className="container">
       <div className="appointments-header-row">
-        <h2>Masters</h2>
+        <h2>{t("Masters")}</h2>
 
         <button className="add-appointment-btn" onClick={() => setShowCreateModal(true)}>
-          + New Master
+          + {t("New Master")}
         </button>
 
         <button className="export-btn" type="button" onClick={handleExportExcel} disabled={loading}>
-          Export to Excel
+          {t("Export to Excel")}
         </button>
       </div>
 
@@ -136,10 +138,10 @@ export default function Masters() {
           <thead>
             <tr>
               <th style={{ width: 80 }}></th>
-              <th>Name</th>
-              <th>Commission</th>
-              <th>Email</th>
-              <th>Actions</th>
+              <th>{t("Name")}</th>
+              <th>{t("Commission")}</th>
+              <th>{t("Email")}</th>
+              <th>{t("Actions")}</th>
             </tr>
           </thead>
 
@@ -157,10 +159,10 @@ export default function Masters() {
 
                   <td className="actions">
                     <button type="button" className="secondary" onClick={() => setEditingMaster(m)} disabled={loading}>
-                      Edit
+                      {t("Edit")}
                     </button>
                     <button type="button" className="danger" onClick={() => setDeleteConfirmId(m.id)} disabled={loading}>
-                      Delete
+                      {t("Delete")}
                     </button>
                   </td>
                 </tr>
@@ -168,7 +170,7 @@ export default function Masters() {
             ) : (
               <tr>
                 <td colSpan="5" style={{ textAlign: "center", color: "#9ca3af" }}>
-                  No masters yet
+                  {t("No masters yet")}
                 </td>
               </tr>
             )}
@@ -178,7 +180,7 @@ export default function Masters() {
 
       {showCreateModal && (
         <MasterModal
-          title="New Master"
+          title={t("New Master")}
           loading={loading}
           users={users}
           initialValues={{
@@ -198,7 +200,7 @@ export default function Masters() {
             });
             setEditingMaster(created);
           }}
-          submitLabel="Create"
+          submitLabel={t("Create")}
           token={token}
           onPhotoUploaded={() => {}}
         />
@@ -206,7 +208,7 @@ export default function Masters() {
 
       {editingMaster && (
         <MasterModal
-          title="Edit Master"
+          title={t("Edit Master")}
           loading={loading}
           users={users}
           initialValues={{
@@ -226,7 +228,7 @@ export default function Masters() {
               email: values.email,
             })
           }
-          submitLabel="Save"
+          submitLabel={t("Save")}
           token={token}
           onPhotoUploaded={(newUrl) => {
             setEditingMaster((prev) => ({ ...prev, photo_url: newUrl }));
@@ -238,14 +240,14 @@ export default function Masters() {
       {deleteConfirmId && (
         <div className="modal-overlay" onClick={() => setDeleteConfirmId(null)}>
           <div className="modal-content modal-confirm" onClick={(e) => e.stopPropagation()}>
-            <h3>Delete Master</h3>
-            <p>Are you sure you want to delete this master? This action cannot be undone.</p>
+            <h3>{t("Delete Master")}</h3>
+            <p>{t("Are you sure you want to delete this master? This action cannot be undone.")}</p>
             <div className="modal-actions">
               <button className="danger" onClick={handleConfirmDelete} disabled={loading}>
-                {loading ? "Deleting..." : "Delete"}
+                {loading ? t("Deleting...") : t("Delete")}
               </button>
               <button type="button" className="secondary" onClick={() => setDeleteConfirmId(null)} disabled={loading}>
-                Cancel
+                {t("Cancel")}
               </button>
             </div>
           </div>
@@ -268,6 +270,7 @@ function MasterModal({
   token,
   onPhotoUploaded,
 }) {
+  const { t } = useT();
   const [name, setName] = useState(initialValues.name);
   const [email, setEmail] = useState(initialValues.email || "");
   const [commission, setCommission] = useState(initialValues.commission);
@@ -313,7 +316,7 @@ function MasterModal({
         */}
         {masterId && (
           <div className="form-group">
-            <label>Photo</label>
+            <label>{t("Photo")}</label>
             <PhotoUpload
               entity="masters"
               id={masterId}
@@ -326,18 +329,18 @@ function MasterModal({
         )}
 
         {/* Optional UX hint for create modal */}
-        {!masterId && submitLabel === "Create" && (
+        {!masterId && (
           <p style={{ margin: "0 0 12px 0", color: "#6b7280", fontWeight: 600, fontSize: 13 }}>
-            You can upload a photo after creating the master.
+            {t("You can upload a photo after creating the master.")}
           </p>
         )}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label>Master Name *</label>
+            <label>{t("Master Name *")}</label>
             <input
               type="text"
-              placeholder="e.g., Anna Smith"
+              placeholder={t("e.g., Anna Smith")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -346,10 +349,10 @@ function MasterModal({
           </div>
 
           <div className="form-group">
-            <label>Email</label>
+            <label>{t("Email")}</label>
             <input
               type="email"
-              placeholder="e.g., anna@example.com"
+              placeholder={t("e.g., anna@example.com")}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={loading}
@@ -357,7 +360,7 @@ function MasterModal({
           </div>
 
           <div className="form-group">
-            <label>Commission % *</label>
+            <label>{t("Commission % *")}</label>
             <input
               type="number"
               placeholder="e.g., 40"
@@ -371,9 +374,9 @@ function MasterModal({
           </div>
 
           <div className="form-group">
-            <label>User *</label>
+            <label>{t("User *")}</label>
             <select value={userId} onChange={(e) => setUserId(e.target.value)} required disabled={loading}>
-              <option value="">Select user</option>
+              <option value="">{t("Select user")}</option>
               {users.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.email}
@@ -384,10 +387,10 @@ function MasterModal({
 
           <div className="modal-actions">
             <button type="submit" disabled={loading}>
-              {loading ? "Saving..." : submitLabel}
+              {loading ? t("Saving...") : submitLabel}
             </button>
             <button type="button" className="secondary" onClick={onClose} disabled={loading}>
-              Cancel
+              {t("Cancel")}
             </button>
           </div>
         </form>

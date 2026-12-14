@@ -34,13 +34,13 @@ function arg(name) {
       ownerPassword: password,
       branchName: branch,
     });
-    console.log("✅ Account created");
+    console.log("Account created");
     console.log(`   account:  ${account.name} (${account.id}), plan ${plan}`);
     console.log(`   branch:   ${tenant.name} (${tenant.schema_name})`);
     console.log(`   login:    ${email}`);
     console.log(`   password: ${password}   <- give it to the owner, ask them to change it`);
   } catch (err) {
-    console.error("❌", err.message);
+    console.error("", err.message);
     process.exitCode = 1;
   } finally {
     await pool.end();

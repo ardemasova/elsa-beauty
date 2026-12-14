@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { uploadPhoto } from "../api/uploadApi";
 import Avatar from "./Avatar";
+import { useT } from "../i18n";
 
 /**
  * props:
@@ -12,6 +13,7 @@ import Avatar from "./Avatar";
  * - onUploaded: (newUrl: string) => void
  */
 export default function PhotoUpload({ entity, id, token, currentUrl, onUploaded, name }) {
+  const { t } = useT();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -38,7 +40,7 @@ export default function PhotoUpload({ entity, id, token, currentUrl, onUploaded,
       // убираем blob preview и показываем уже реальный URL
       setLocalPreview("");
     } catch (err) {
-      setError(err.message || "Upload failed");
+      setError(t(err.message) || t("Upload failed"));
       setLocalPreview("");
     } finally {
       setLoading(false);
@@ -50,7 +52,7 @@ export default function PhotoUpload({ entity, id, token, currentUrl, onUploaded,
   return (
     <div style={{ display: "grid", gap: 10 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-        <Avatar url={imgSrc} name={name} size={56} shape="square" />
+        <Avatar url={imgSrc} name={name} size={56} shape="square" {...(entity === "settings" ? { fit: "contain", width: 140 } : {})} />
 
         <label
           style={{
@@ -59,10 +61,10 @@ export default function PhotoUpload({ entity, id, token, currentUrl, onUploaded,
             alignItems: "center",
             padding: "10px 14px",
             borderRadius: 8,
-            border: "1px solid rgba(0, 80, 103, 0.35)",
+            border: "1px solid rgba(var(--brand-rgb), 0.35)",
             cursor: loading ? "not-allowed" : "pointer",
             background: "#fff",
-            color: "#005067",
+            color: "var(--brand)",
             fontWeight: 500,
             opacity: loading ? 0.7 : 1,
             whiteSpace: "nowrap",
@@ -75,7 +77,7 @@ export default function PhotoUpload({ entity, id, token, currentUrl, onUploaded,
             disabled={loading}
             style={{ display: "none" }}
           />
-          {loading ? "Uploading..." : "Upload photo"}
+          {loading ? t("Uploading...") : t("Upload photo")}
         </label>
       </div>
 

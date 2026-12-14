@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
 import { updatePayment } from "../../api/paymentsApi";
 import "./EditPaymentModal.css";
+import { useT, getLocale } from "../../i18n";
 
 export default function EditPaymentModal({ payment, onClose, onSuccess, partners, appointments, token }) {
+  const { t } = useT();
   const [formData, setFormData] = useState({
     partner_id: payment.partner_id || "",
     appointment_id: payment.appointment_id || "",
@@ -59,7 +61,7 @@ export default function EditPaymentModal({ payment, onClose, onSuccess, partners
       await updatePayment(token, payment.id, paymentData);
       onSuccess();
     } catch (err) {
-      setError(err.message || "Failed to update payment");
+      setError(t(err.message) || t("Failed to update payment"));
     } finally {
       setLoading(false);
     }
@@ -72,20 +74,20 @@ export default function EditPaymentModal({ payment, onClose, onSuccess, partners
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h2>Edit Payment</h2>
+        <h2>{t("Edit Payment")}</h2>
         
         {error && <div className="error-message">{error}</div>}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label>Partner *</label>
+            <label>{t("Partner *")}</label>
             <select
               name="partner_id"
               value={formData.partner_id || ""}
               onChange={handleChange}
               required
             >
-              <option value="">Select a partner</option>
+              <option value="">{t("Select a partner")}</option>
               {partners.map(partner => (
                 <option key={partner.id} value={partner.id}>
                   {partner.name} ({partner.type === 'customer' ? 'Customer' : 'Vendor'})
@@ -95,7 +97,7 @@ export default function EditPaymentModal({ payment, onClose, onSuccess, partners
           </div>
 
           <div className="form-group">
-            <label>Payment Type *</label>
+            <label>{t("Payment Type *")}</label>
             <select
               name="type"
               value={formData.type || ""}
@@ -103,31 +105,31 @@ export default function EditPaymentModal({ payment, onClose, onSuccess, partners
               disabled
               className="disabled-field"
             >
-              <option value="incoming">Incoming (Customer)</option>
-              <option value="outgoing">Outgoing (Vendor)</option>
+              <option value="incoming">{t("Incoming (Customer)")}</option>
+              <option value="outgoing">{t("Outgoing (Vendor)")}</option>
             </select>
-            <small>Automatically set based on partner type</small>
+            <small>{t("Automatically set based on partner type")}</small>
           </div>
 
           <div className="form-group">
-            <label>Appointment (Optional)</label>
+            <label>{t("Appointment (Optional)")}</label>
             <select
               name="appointment_id"
               value={formData.appointment_id || ""}
               onChange={handleChange}
               disabled={!formData.partner_id}
             >
-              <option value="">No appointment</option>
+              <option value="">{t("No appointment")}</option>
               {filteredAppointments.map(apt => (
                 <option key={apt.id} value={apt.id}>
-                  {apt.master_name} - {new Date(apt.start_time).toLocaleDateString()} {new Date(apt.start_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                  {apt.master_name} - {new Date(apt.start_time).toLocaleDateString(getLocale())} {new Date(apt.start_time).toLocaleTimeString(getLocale(), {hour: '2-digit', minute:'2-digit'})}
                 </option>
               ))}
             </select>
           </div>
 
           <div className="form-group">
-            <label>Amount *</label>
+            <label>{t("Amount *")}</label>
             <input
               type="number"
               name="amount"
@@ -140,24 +142,24 @@ export default function EditPaymentModal({ payment, onClose, onSuccess, partners
           </div>
 
           <div className="form-group">
-            <label>Method *</label>
+            <label>{t("Method *")}</label>
             <select
               name="method"
               value={formData.method || ""}
               onChange={handleChange}
               required
             >
-              <option value="card">Card</option>
-              <option value="cash">Cash</option>
+              <option value="card">{t("Card")}</option>
+              <option value="cash">{t("Cash")}</option>
             </select>
           </div>
 
           <div className="modal-actions">
             <button type="button" className="btn-secondary" onClick={onClose}>
-              Cancel
+              {t("Cancel")}
             </button>
             <button type="submit" className="btn-primary" disabled={loading || !formData.partner_id}>
-              {loading ? "Updating..." : "Update"}
+              {loading ? t("Updating...") : t("Update")}
             </button>
           </div>
         </form>

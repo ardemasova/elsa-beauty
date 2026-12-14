@@ -4,6 +4,8 @@ import PhotoUpload from "../components/PhotoUpload";
 import Avatar from "../components/Avatar";
 import { exportRowsToExcel } from "../utils/exportExcel";
 import "./Clients.css";
+import { useT, getLocale } from "../i18n";
+import Icon from "../components/Icon";
 
 const AVATAR_SIZE = 54;
 
@@ -16,6 +18,7 @@ function AvatarCell({ url, alt }) {
 }
 
 export default function Clients() {
+  const { t } = useT();
   const [partners, setPartners] = useState([]);
   const [activeTab, setActiveTab] = useState("customer"); // customer, vendor, all
   const [showModal, setShowModal] = useState(false);
@@ -171,7 +174,7 @@ export default function Clients() {
 
   const formatDate = (dateString) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", {
+    return date.toLocaleDateString(getLocale(), {
       year: "numeric",
       month: "short",
       day: "numeric",
@@ -196,13 +199,13 @@ export default function Clients() {
 
     const fileName = `partners_${activeTab}_${new Date().toISOString().slice(0, 10)}.xlsx`;
 
-    exportRowsToExcel(rows, "Partners", fileName).catch((e) => alert("Export failed: " + e.message));
+    exportRowsToExcel(rows, "Partners", fileName).catch((e) => alert(`${t("Export failed")}: ${e.message}`));
   };
 
   return (
     <div className="partners-container">
       <div className="partners-header">
-        <h1>Business Partners</h1>
+        <h1>{t("Business Partners")}</h1>
 
         <div className="partners-header-actions">
           <button
@@ -214,7 +217,7 @@ export default function Clients() {
               setShowModal(true);
             }}
           >
-            + New Partner
+            + {t("New Partner")}
           </button>
 
           <button
@@ -222,9 +225,9 @@ export default function Clients() {
             type="button"
             onClick={handleExportExcel}
             disabled={loading}
-            title="Exports current tab partners"
+            title={t("Exports current tab partners")}
           >
-            Export to Excel
+            {t("Export to Excel")}
           </button>
         </div>
       </div>
@@ -234,13 +237,13 @@ export default function Clients() {
       {/* Tabs */}
       <div className="partners-tabs">
         <button className={`tab ${activeTab === "customer" ? "active" : ""}`} onClick={() => setActiveTab("customer")}>
-          👥 Customers
+           {t("Customers")}
         </button>
         <button className={`tab ${activeTab === "vendor" ? "active" : ""}`} onClick={() => setActiveTab("vendor")}>
-          🏭 Vendors
+           {t("Vendors")}
         </button>
         <button className={`tab ${activeTab === "all" ? "active" : ""}`} onClick={() => setActiveTab("all")}>
-          📋 All
+           {t("All")}
         </button>
       </div>
 
@@ -248,12 +251,12 @@ export default function Clients() {
       {showModal && (
         <div className="modal-overlay" onClick={handleCloseModal}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <h2>{editingId ? "Edit Partner" : "New Partner"}</h2>
+            <h2>{editingId ? t("Edit Partner") : t("New Partner")}</h2>
 
             {/* Photo upload (only in Edit mode, because we need id) */}
             {editingId && (
               <div className="form-group">
-                <label>Photo</label>
+                <label>{t("Photo")}</label>
                 <PhotoUpload
                   entity="clients"
                   id={editingId}
@@ -280,17 +283,17 @@ export default function Clients() {
 
             {!editingId && (
               <p style={{ margin: "0 0 12px 0", color: "#6b7280", fontWeight: 600, fontSize: 13 }}>
-                You can upload a photo after creating the partner.
+                {t("You can upload a photo after creating the partner.")}
               </p>
             )}
 
             <form onSubmit={handleSubmit}>
               {/* Basic Info */}
               <fieldset>
-                <legend>Basic Information</legend>
+                <legend>{t("Basic Information")}</legend>
 
                 <div className="form-group">
-                  <label>Partner Name *</label>
+                  <label>{t("Partner Name *")}</label>
                   <input
                     type="text"
                     name="name"
@@ -303,49 +306,49 @@ export default function Clients() {
 
                 <div className="form-row">
                   <div className="form-group">
-                    <label>Type *</label>
+                    <label>{t("Type *")}</label>
                     <select name="type" value={formData.type} onChange={handleInputChange} required disabled={loading}>
-                      <option value="customer">Customer</option>
-                      <option value="vendor">Vendor</option>
+                      <option value="customer">{t("Customer")}</option>
+                      <option value="vendor">{t("Vendor")}</option>
                     </select>
                   </div>
 
                   <div className="form-group">
-                    <label>Phone</label>
+                    <label>{t("Phone")}</label>
                     <input type="tel" name="phone" value={formData.phone} onChange={handleInputChange} disabled={loading} />
                   </div>
                 </div>
 
                 <div className="form-group">
-                  <label>Email</label>
+                  <label>{t("Email")}</label>
                   <input type="email" name="email" value={formData.email} onChange={handleInputChange} disabled={loading} />
                 </div>
               </fieldset>
 
               {/* Invoice Address */}
               <fieldset>
-                <legend>Invoice Address</legend>
+                <legend>{t("Invoice Address")}</legend>
 
                 <div className="form-group">
-                  <label>Address</label>
+                  <label>{t("Address")}</label>
                   <textarea
                     name="address"
                     value={formData.address}
                     onChange={handleInputChange}
                     rows="3"
-                    placeholder="Street, City, Postal Code"
+                    placeholder={t("Street, City, Postal Code")}
                     disabled={loading}
                   />
                 </div>
 
                 <div className="form-group">
-                  <label>VAT Number</label>
+                  <label>{t("VAT Number")}</label>
                   <input
                     type="text"
                     name="vat_number"
                     value={formData.vat_number}
                     onChange={handleInputChange}
-                    placeholder="e.g., DE123456789"
+                    placeholder={t("e.g., DE123456789")}
                     disabled={loading}
                   />
                 </div>
@@ -353,16 +356,16 @@ export default function Clients() {
 
               {/* Bank Details */}
               <fieldset>
-                <legend>Bank Details</legend>
+                <legend>{t("Bank Details")}</legend>
 
                 <div className="form-group">
-                  <label>Bank Name</label>
+                  <label>{t("Bank Name")}</label>
                   <input type="text" name="bank_name" value={formData.bank_name} onChange={handleInputChange} disabled={loading} />
                 </div>
 
                 <div className="form-row">
                   <div className="form-group">
-                    <label>Account Number</label>
+                    <label>{t("Account Number")}</label>
                     <input
                       type="text"
                       name="bank_account"
@@ -373,7 +376,7 @@ export default function Clients() {
                   </div>
 
                   <div className="form-group">
-                    <label>Bank Code (SWIFT/BIC)</label>
+                    <label>{t("Bank Code (SWIFT/BIC)")}</label>
                     <input type="text" name="bank_code" value={formData.bank_code} onChange={handleInputChange} disabled={loading} />
                   </div>
                 </div>
@@ -381,10 +384,10 @@ export default function Clients() {
 
               <div className="modal-actions">
                 <button type="button" className="btn-secondary" onClick={handleCloseModal} disabled={loading}>
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button type="submit" className="btn-primary" disabled={loading}>
-                  {loading ? "Saving..." : editingId ? "Save Partner" : "Create Partner"}
+                  {loading ? "Saving..." : editingId ? t("Save Partner") : t("Create Partner")}
                 </button>
               </div>
             </form>
@@ -396,14 +399,14 @@ export default function Clients() {
       {deleteConfirmId && (
         <div className="modal-overlay" onClick={() => setDeleteConfirmId(null)}>
           <div className="confirm-dialog" onClick={(e) => e.stopPropagation()}>
-            <h3>Delete Partner?</h3>
-            <p>This action cannot be undone.</p>
+            <h3>{t("Delete Partner?")}</h3>
+            <p>{t("This action cannot be undone.")}</p>
             <div className="confirm-actions">
               <button className="btn-secondary" onClick={() => setDeleteConfirmId(null)}>
-                Cancel
+                {t("Cancel")}
               </button>
               <button className="btn-danger" onClick={handleConfirmDelete} disabled={loading}>
-                {loading ? "Deleting..." : "Delete"}
+                {loading ? t("Deleting...") : t("Delete")}
               </button>
             </div>
           </div>
@@ -417,13 +420,13 @@ export default function Clients() {
             <thead>
               <tr>
                 <th style={{ width: 80 }}></th>
-                <th>Name</th>
-                <th>Type</th>
-                <th>Phone</th>
-                <th>Email</th>
-                <th>VAT</th>
-                <th>Created</th>
-                <th>Actions</th>
+                <th>{t("Name")}</th>
+                <th>{t("Type")}</th>
+                <th>{t("Phone")}</th>
+                <th>{t("Email")}</th>
+                <th>{t("VAT")}</th>
+                <th>{t("Created")}</th>
+                <th>{t("Actions")}</th>
               </tr>
             </thead>
 
@@ -437,7 +440,7 @@ export default function Clients() {
                   <td className="cell-name">{partner.name}</td>
                   <td className="cell-type">
                     <span className={`badge badge-${partner.type === "customer" ? "blue" : "green"}`}>
-                      {partner.type === "customer" ? "👥 Customer" : "🏭 Vendor"}
+                      {partner.type === "customer" ? t(" Customer") : t(" Vendor")}
                     </span>
                   </td>
                   <td>{partner.phone || "-"}</td>
@@ -445,16 +448,16 @@ export default function Clients() {
                   <td>{partner.vat_number || "-"}</td>
                   <td className="cell-date">{formatDate(partner.created_at)}</td>
                   <td className="cell-actions">
-                    <button className="btn-icon" title="Edit" onClick={() => handleEditClick(partner)} disabled={loading}>
-                      ✏️
+                    <button className="btn-icon" title={t("Edit")} onClick={() => handleEditClick(partner)} disabled={loading}>
+                      <Icon name="edit" />
                     </button>
                     <button
                       className="btn-icon btn-icon-danger"
-                      title="Delete"
+                      title={t("Delete")}
                       onClick={() => handleDeleteClick(partner.id)}
                       disabled={loading}
                     >
-                      🗑️
+                      <Icon name="trash" />
                     </button>
                   </td>
                 </tr>
@@ -463,7 +466,7 @@ export default function Clients() {
           </table>
         ) : (
           <div className="empty-state">
-            <p>No {activeTab === "all" ? "partners" : `${activeTab}s`} yet</p>
+            <p>{t(activeTab === "all" ? "No partners yet" : activeTab === "customer" ? "No customers yet" : "No vendors yet")}</p>
             <button
               className="btn-primary"
               onClick={() => {
@@ -473,7 +476,7 @@ export default function Clients() {
                 setShowModal(true);
               }}
             >
-              Create First Partner
+              {t("Create First Partner")}
             </button>
           </div>
         )}

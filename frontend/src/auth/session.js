@@ -123,6 +123,10 @@ export function installSessionHandling() {
       clearSession();
       window.location.assign("/login?expired=1");
     }
+    if (res.status === 402 && hadAuth) {
+      const body = await res.clone().json().catch(() => null);
+      if (body?.code === "DEMO_EXPIRED") window.dispatchEvent(new CustomEvent("demoExpired"));
+    }
     if (res.status === 403 && hadAuth && !redirecting) {
       const body = await res.clone().json().catch(() => null);
       if (body?.message === "No access to this branch") {

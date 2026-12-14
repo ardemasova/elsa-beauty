@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 // Number formats for the dashboard: euros with thousands separators
 // ("12.480 €"), short euros for axes ("12,5 k €"), percentages.
 let grouping = "always";
@@ -19,4 +20,4 @@ export const euroShort = (v) => {
   if (Math.abs(x) >= 1000) return `${one.format(x / 1000)} k €`;
   return `${int.format(x)} €`;
 };
-export const hours = (min) => `${one.format((Number(min) || 0) / 60)} h`;
+export const hours = (min) => `${one.format((Number(min) || 0) / 60)} ${translate("h")}`;

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { count, euro, pct } from "./format";
+import { getLocale, translate, useT } from "../../i18n";
 
 /** Small tab switch used by several panels. */
 export function Tabs({ value, onChange, options, label }) {
@@ -34,6 +35,7 @@ function useGrown() {
 
 // ---------------------------------------------------------------------------
 export function MastersPanel({ rows, selected, onSelect, dayLabel }) {
+  const { t } = useT();
   const [mode, setMode] = useState("revenue");
   const grown = useGrown();
   const sorted = useMemo(() => {
@@ -45,22 +47,22 @@ export function MastersPanel({ rows, selected, onSelect, dayLabel }) {
   return (
     <section className="db-card db-panel">
       <header className="db-panel__head">
-        <h2>Masters</h2>
+        <h2>{t("Masters")}</h2>
         <Tabs
-          label="Masters measure"
+          label={t("Masters measure")}
           value={mode}
           onChange={setMode}
           options={[
-            { value: "revenue", label: "Revenue" },
-            { value: "occupancy", label: "Occupancy" },
+            { value: "revenue", label: t("Revenue") },
+            { value: "occupancy", label: t("Occupancy") },
           ]}
         />
       </header>
       <p className="db-panel__hint">
-        {mode === "revenue" ? "Money received" : "Share of working hours booked"}, {dayLabel}.
-        {" "}Click a master to see their part everywhere{mode === "occupancy" ? "; pink = under 60 %" : ""}.
+        {mode === "revenue" ? t("Money received") : t("Share of working hours booked")}, {dayLabel}.
+        {" "}{t("Click a master to see their part everywhere")}{mode === "occupancy" ? t("; pink = under 60 %") : ""}.
       </p>
-      {!rows.length && <p className="db-empty">No masters with working hours in this period.</p>}
+      {!rows.length && <p className="db-empty">{t("No masters with working hours in this period.")}</p>}
       <ul className="db-masters">
         {sorted.map((r) => {
           const w = mode === "revenue" ? (r.income / max) * 100 : (r.occupancy ?? 0);
@@ -75,13 +77,13 @@ export function MastersPanel({ rows, selected, onSelect, dayLabel }) {
                 onClick={() => onSelect(sel ? null : r.id)}
               >
                 <span className="db-mrow__name">
-                  <span className="db-dot" style={{ background: r.color || "#03839a" }} aria-hidden="true" />
+                  <span className="db-dot" style={{ background: r.color || "var(--brand-2)" }} aria-hidden="true" />
                   {r.name}
                 </span>
                 <span className="db-mrow__track" aria-hidden="true">
                   <span
                     className={`db-mrow__bar ${low ? "is-low" : ""}`}
-                    style={{ width: `${grown ? Math.min(100, w) : 0}%`, background: sel ? r.color || "#b96c86" : undefined }}
+                    style={{ width: `${grown ? Math.min(100, w) : 0}%`, background: sel ? r.color || "var(--accent)" : undefined }}
                   />
                 </span>
                 <span className="db-mrow__value">
@@ -97,10 +99,11 @@ export function MastersPanel({ rows, selected, onSelect, dayLabel }) {
 }
 
 // ---------------------------------------------------------------------------
-const SLICE_COLORS = ["#005067", "#03839a", "#6fb7c4", "#b96c86", "#dcaabd", "#9aa8ad", "#c9d3d6"];
+const SLICE_COLORS = ["var(--brand)", "var(--brand-2)", "#6fb7c4", "var(--accent)", "#dcaabd", "#9aa8ad", "#c9d3d6"];
 const C = 2 * Math.PI * 64;
 
 export function ServicesDonut({ rows, dayLabel }) {
+  const { t } = useT();
   const [mode, setMode] = useState("revenue");
   const [picked, setPicked] = useState(null);
   const grown = useGrown();
@@ -113,7 +116,7 @@ export function ServicesDonut({ rows, dayLabel }) {
     if (rest.length) {
       head.push({
         id: "other",
-        name: `Other (${rest.length})`,
+        name: translate("Other ({n})", { n: rest.length }),
         rendered: rest.reduce((s, r) => s + r.rendered, 0),
         completed: rest.reduce((s, r) => s + r.completed, 0),
       });
@@ -128,23 +131,23 @@ export function ServicesDonut({ rows, dayLabel }) {
   return (
     <section className="db-card db-panel">
       <header className="db-panel__head">
-        <h2>Top services</h2>
+        <h2>{t("Top services")}</h2>
         <Tabs
-          label="Services measure"
+          label={t("Services measure")}
           value={mode}
           onChange={setMode}
           options={[
-            { value: "revenue", label: "By value" },
-            { value: "count", label: "By visits" },
+            { value: "revenue", label: t("By value") },
+            { value: "count", label: t("By visits") },
           ]}
         />
       </header>
       {!total ? (
-        <p className="db-empty">No completed visits {dayLabel}.</p>
+        <p className="db-empty">{t("No completed visits")} ({dayLabel}).</p>
       ) : (
         <div className="db-donut">
           <div className="db-donut__chart">
-            <svg viewBox="0 0 180 180" role="img" aria-label={`Services by ${mode === "revenue" ? "value" : "visits"}, ${dayLabel}`}>
+            <svg viewBox="0 0 180 180" role="img" aria-label={`${t(mode === "revenue" ? "Services by value" : "Services by visits")}, ${dayLabel}`}>
               <g transform="rotate(-90 90 90)">
                 {slices.map((s, k) => {
                   const len = grown ? (s[key] / total) * C : 0;
@@ -167,7 +170,7 @@ export function ServicesDonut({ rows, dayLabel }) {
               </g>
             </svg>
             <div className="db-donut__center">
-              <strong>{mode === "revenue" ? euro(sel ? sel.rendered : total) : `${count(sel ? sel.completed : total)} visits`}</strong>
+              <strong>{mode === "revenue" ? euro(sel ? sel.rendered : total) : t("{n} visits", { n: count(sel ? sel.completed : total) })}</strong>
               <span>{sel ? sel.name : dayLabel}</span>
             </div>
           </div>
@@ -197,42 +200,43 @@ export function ServicesDonut({ rows, dayLabel }) {
 
 // ---------------------------------------------------------------------------
 export function CustomersPanel({ data }) {
+  const { t } = useT();
   const [tab, setTab] = useState("loyal");
   const [all, setAll] = useState(false);
   if (!data) return null;
   const list = tab === "loyal" ? data.loyal : data.lapsed;
   const shown = all ? list : list.slice(0, 5);
-  const short = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const short = (iso) => new Date(iso).toLocaleDateString(getLocale(), { day: "numeric", month: "short", year: "numeric" });
 
   return (
     <section className="db-card db-panel">
       <header className="db-panel__head">
-        <h2>Customers</h2>
+        <h2>{t("Customers")}</h2>
       </header>
       <div className="db-stats">
         <div>
-          <span>New</span>
+          <span>{t("New")}</span>
           <strong>{count(data.new_clients)}</strong>
         </div>
         <div>
-          <span>Returning</span>
+          <span>{t("Returning")}</span>
           <strong>{pct(data.returning_share)}</strong>
         </div>
         <div>
-          <span>Cancelled</span>
+          <span>{t("Cancelled")}</span>
           <strong className={data.cancel_rate > 10 ? "is-warn" : ""}>{pct(data.cancel_rate)}</strong>
         </div>
       </div>
       <Tabs
-        label="Customer lists"
+        label={t("Customer lists")}
         value={tab}
         onChange={(v) => {
           setTab(v);
           setAll(false);
         }}
         options={[
-          { value: "loyal", label: `Most loyal in ${data.year}` },
-          { value: "lapsed", label: `Not seen for ${data.lapsed_days}+ days (${data.lapsed.length}${data.lapsed.length === 50 ? "+" : ""})` },
+          { value: "loyal", label: t("Most loyal in {year}", { year: data.year }) },
+          { value: "lapsed", label: t("Not seen for {days}+ days ({n})", { days: data.lapsed_days, n: `${data.lapsed.length}${data.lapsed.length === 50 ? "+" : ""}` }) },
         ]}
       />
       <ul className={`db-people ${all ? "is-all" : ""}`}>
@@ -242,8 +246,8 @@ export function CustomersPanel({ data }) {
               <span className="db-people__name">{c.name}</span>
               <span className="db-people__sub">
                 {tab === "loyal"
-                  ? `${count(c.visits)} visits${c.last_visit ? ` · last ${short(c.last_visit)}` : ""}`
-                  : `Last: ${short(c.last_visit)} · ${c.service}`}
+                  ? `${t("{n} visits", { n: count(c.visits) })}${c.last_visit ? ` · ${t("last {date}", { date: short(c.last_visit) })}` : ""}`
+                  : `${t("Last: {date}", { date: short(c.last_visit) })} · ${c.service}`}
                 {c.phone && (
                   <>
                     {" · "}
@@ -256,12 +260,12 @@ export function CustomersPanel({ data }) {
           </li>
         ))}
         {!list.length && (
-          <li className="db-empty">{tab === "loyal" ? "No payments from customers this year yet." : "Everyone has been back recently."}</li>
+          <li className="db-empty">{tab === "loyal" ? t("No payments from customers this year yet.") : t("Everyone has been back recently.")}</li>
         )}
       </ul>
       {list.length > 5 && (
         <button type="button" className="db-link" onClick={() => setAll((a) => !a)}>
-          {all ? "Show fewer" : `Show all ${list.length}`}
+          {all ? t("Show fewer") : t("Show all {n}", { n: list.length })}
         </button>
       )}
     </section>
@@ -269,9 +273,10 @@ export function CustomersPanel({ data }) {
 }
 
 // ---------------------------------------------------------------------------
-const DOW = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const DOW = (d) => new Date(2024, 0, d).toLocaleDateString(getLocale(), { weekday: "short" }); // 1 Jan 2024 was a Monday
 
 export function Heatmap({ cells }) {
+  const { t } = useT();
   const grown = useGrown();
   const days = [...new Set(cells.map((c) => c.dow))];
   const hrs = [...new Set(cells.map((c) => c.hour))];
@@ -288,11 +293,11 @@ export function Heatmap({ cells }) {
   return (
     <section className="db-card db-panel">
       <header className="db-panel__head">
-        <h2>When the salon is busy</h2>
+        <h2>{t("When the salon is busy")}</h2>
       </header>
-      <p className="db-panel__hint">Share of masters' time booked, by weekday and hour, last 8 weeks.</p>
+      <p className="db-panel__hint">{t("Share of masters' time booked, by weekday and hour, last 8 weeks.")}</p>
       {!cells.length ? (
-        <p className="db-empty">Set opening hours and working days in Settings.</p>
+        <p className="db-empty">{t("Set opening hours and working days in Settings.")}</p>
       ) : (
         <>
           <div className="db-heat" style={{ gridTemplateColumns: `44px repeat(${hrs.length}, minmax(0, 1fr))` }}>
@@ -306,15 +311,15 @@ export function Heatmap({ cells }) {
           </div>
           <div className="db-heat__foot">
             <div className="db-heat__legend" aria-hidden="true">
-              <span>Quiet</span>
+              <span>{t("Quiet")}</span>
               {[0.08, 0.3, 0.55, 0.85].map((a) => (
-                <i key={a} style={{ background: `rgba(0,80,103,${a})` }} />
+                <i key={a} style={{ background: `rgba(var(--brand-rgb),${a})` }} />
               ))}
-              <span>Full</span>
+              <span>{t("Full")}</span>
             </div>
             {q && b && b.v > 0 && (
               <p>
-                Quietest: {DOW[q.d]} {hh(q.h)}–{hh(q.h + 2)} ({pct(q.v * 100)}). Busiest: {DOW[b.d]} {hh(b.h)}–{hh(b.h + 2)} ({pct(b.v * 100)}).
+                {t("Quietest")}: {DOW(q.d)} {hh(q.h)}–{hh(q.h + 2)} ({pct(q.v * 100)}). {t("Busiest")}: {DOW(b.d)} {hh(b.h)}–{hh(b.h + 2)} ({pct(b.v * 100)}).
               </p>
             )}
           </div>
@@ -325,17 +330,18 @@ export function Heatmap({ cells }) {
 }
 
 function HeatRow({ d, hrs, get, grown }) {
+  const { t } = useT();
   return (
     <>
-      <span className="db-heat__d">{DOW[d]}</span>
+      <span className="db-heat__d">{DOW(d)}</span>
       {hrs.map((h) => {
         const v = get(d, h);
         return (
           <span
             key={h}
             className="db-heat__cell"
-            title={`${DOW[d]} ${h}:00 · ${Math.round(v * 100)} % booked`}
-            style={{ background: `rgba(0,80,103,${grown ? (0.06 + v * 0.84).toFixed(2) : 0.04})` }}
+            title={`${DOW(d)} ${h}:00 · ${t("{p} % booked", { p: Math.round(v * 100) })}`}
+            style={{ background: `rgba(var(--brand-rgb),${grown ? (0.06 + v * 0.84).toFixed(2) : 0.04})` }}
           />
         );
       })}
@@ -345,39 +351,40 @@ function HeatRow({ d, hrs, get, grown }) {
 
 // ---------------------------------------------------------------------------
 export function Upcoming({ rows, todayCount, onNew }) {
+  const { t } = useT();
   const when = (a) => {
     const s = new Date(a.start_time);
     const e = new Date(a.end_time);
-    const t = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    const t = (d) => d.toLocaleTimeString(getLocale(), { hour: "2-digit", minute: "2-digit" });
     const isToday = s.toDateString() === new Date().toDateString();
-    const day = isToday ? "Today" : s.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+    const day = isToday ? translate("Today") : s.toLocaleDateString(getLocale(), { weekday: "short", day: "numeric", month: "short" });
     return `${day}, ${t(s)} – ${t(e)}`;
   };
   return (
     <section className="db-card db-panel db-upcoming">
       <header className="db-panel__head">
-        <h2>Upcoming</h2>
+        <h2>{t("Upcoming")}</h2>
         {onNew && (
           <button type="button" className="db-btn-accent" onClick={onNew}>
-            + New appointment
+            + {t("New appointment")}
           </button>
         )}
       </header>
       <ul className="db-up">
         {rows.map((a) => (
           <li key={a.id}>
-            <span className="db-dot db-dot--lg" style={{ background: a.master_color || "#03839a" }} aria-hidden="true" />
+            <span className="db-dot db-dot--lg" style={{ background: a.master_color || "var(--brand-2)" }} aria-hidden="true" />
             <div>
               <span className="db-up__when">{when(a)}</span>
               <span className="db-up__what">{a.client_name || "—"} · {a.service_name}</span>
-              <span className="db-up__who">with {a.master_name}</span>
+              <span className="db-up__who">{t("with {name}", { name: a.master_name })}</span>
             </div>
           </li>
         ))}
-        {!rows.length && <li className="db-empty">Nothing booked ahead for these filters.</li>}
+        {!rows.length && <li className="db-empty">{t("Nothing booked ahead for these filters.")}</li>}
       </ul>
       <Link to="/appointments" className="db-link">
-        {todayCount ? `All appointments today (${todayCount})` : "Open the calendar"}
+        {todayCount ? t("All appointments today ({n})", { n: todayCount }) : t("Open the calendar")}
       </Link>
     </section>
   );

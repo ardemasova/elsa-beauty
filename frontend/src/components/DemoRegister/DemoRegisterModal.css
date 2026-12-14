@@ -1,6 +1,6 @@
 /* Кнопка */
 .demo-btn {
-  background: #b96c86;
+  background: var(--accent);
   color: white;
   padding: 12px 28px;
   border: none;
@@ -13,8 +13,8 @@
 }
 
 .demo-btn:hover {
-  background: #a65e76;
-  box-shadow: 0 4px 12px rgba(185, 108, 134, 0.3);
+  background: var(--accent-dark);
+  box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.3);
   transform: translateY(-2px);
 }
 
@@ -153,8 +153,8 @@
 
 .form-group input:focus {
   outline: none;
-  border-color: #b96c86;
-  box-shadow: 0 0 0 3px rgba(185, 108, 134, 0.1);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.1);
 }
 
 .form-group input:disabled {
@@ -186,7 +186,7 @@
 
 /* Кнопка отправки */
 .demo-submit-btn {
-  background: #b96c86;
+  background: var(--accent);
   color: white;
   padding: 12px;
   border: none;
@@ -199,8 +199,8 @@
 }
 
 .demo-submit-btn:hover:not(:disabled) {
-  background: #a65e76;
-  box-shadow: 0 4px 12px rgba(185, 108, 134, 0.3);
+  background: var(--accent-dark);
+  box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.3);
   transform: translateY(-2px);
 }
 

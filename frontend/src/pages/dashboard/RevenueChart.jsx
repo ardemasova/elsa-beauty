@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { count, euro, euroShort } from "./format";
 import { dayMonth, fullDay, weekdayShort } from "./period";
+import { useT } from "../../i18n";
 
 /**
  * Money per day: received (solid) and already booked from now on (dashed,
@@ -8,6 +9,7 @@ import { dayMonth, fullDay, weekdayShort } from "./period";
  * bar for details; click it to focus the rest of the dashboard on that day.
  */
 export default function RevenueChart({ days, data, today, selectedDay, onSelectDay, master }) {
+  const { t } = useT();
   const [hover, setHover] = useState(null);
   const [grown, setGrown] = useState(false);
   useEffect(() => {
@@ -50,7 +52,7 @@ export default function RevenueChart({ days, data, today, selectedDay, onSelectD
                 type="button"
                 className={`db-rev__col ${selectedDay === d ? "is-selected" : ""} ${dim ? "is-dim" : ""}`}
                 aria-pressed={selectedDay === d}
-                aria-label={`${fullDay(d)}: received ${euro(x.income)}${x.booked ? `, booked ${euro(x.booked)}` : ""}`}
+                aria-label={`${fullDay(d)}: ${t("received {amount}", { amount: euro(x.income) })}${x.booked ? `, ${t("booked {amount}", { amount: euro(x.booked) })}` : ""}`}
                 onMouseEnter={() => setHover(d)}
                 onFocus={() => setHover(d)}
                 onBlur={() => setHover(null)}
@@ -62,7 +64,7 @@ export default function RevenueChart({ days, data, today, selectedDay, onSelectD
                     <span className="db-rev__part" style={{ height: inc ? `${(part / (x.income || 1)) * 100}%` : 0, background: master?.color }} />
                   </span>
                 </span>
-                {closed && <span className="db-rev__closed">closed</span>}
+                {closed && <span className="db-rev__closed">{t("closed")}</span>}
               </button>
             );
           })}
@@ -90,33 +92,34 @@ export default function RevenueChart({ days, data, today, selectedDay, onSelectD
 }
 
 function Tooltip({ day, x, today, left }) {
+  const { t } = useT();
   const side = left > 70 ? "right" : left < 30 ? "left" : "center";
   const delta = x.prevIncome ? Math.round(((x.income - x.prevIncome) / x.prevIncome) * 100) : null;
   return (
     <div className={`db-tip db-tip--${side}`} style={{ left: `${left}%` }} role="status">
       <p className="db-tip__date">
         {fullDay(day)}
-        {day === today ? " · today" : day > today ? " · booked" : ""}
+        {day === today ? ` · ${t("today")}` : day > today ? ` · ${t("booked")}` : ""}
       </p>
       <p className="db-tip__value">{euro(x.income)}</p>
       <dl className="db-tip__grid">
         {x.booked > 0 && (
           <>
-            <dt>Booked ahead</dt>
+            <dt>{t("Booked ahead")}</dt>
             <dd>{euro(x.booked)}</dd>
           </>
         )}
-        <dt>Visits done</dt>
-        <dd>{count(x.completed)}{x.ahead ? ` · ${count(x.ahead)} ahead` : ""}</dd>
-        <dt>Top master</dt>
+        <dt>{t("Visits done")}</dt>
+        <dd>{count(x.completed)}{x.ahead ? ` · ${t("{n} ahead", { n: count(x.ahead) })}` : ""}</dd>
+        <dt>{t("Top master")}</dt>
         <dd>{x.topMaster ? `${x.topMaster.name} · ${euro(x.topMaster.value)}` : "—"}</dd>
-        <dt>Top service</dt>
+        <dt>{t("Top service")}</dt>
         <dd>{x.topService ? `${x.topService.name} · ${count(x.topService.count)}` : "—"}</dd>
-        <dt>Unpaid</dt>
+        <dt>{t("Unpaid")}</dt>
         <dd>{x.unpaid > 0 ? `${count(x.unpaidCount)} · ${euro(x.unpaid)}` : "—"}</dd>
         {delta !== null && (
           <>
-            <dt>vs previous period</dt>
+            <dt>{t("vs previous period")}</dt>
             <dd className={delta >= 0 ? "is-up" : "is-down"}>{delta > 0 ? "+" : ""}{delta} %</dd>
           </>
         )}

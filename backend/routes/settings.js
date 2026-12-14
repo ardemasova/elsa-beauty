@@ -32,7 +32,9 @@ router.get("/company", authenticateToken, async (req, res) => {
         to_char(work_start, 'HH24:MI') AS work_start,
         to_char(work_end, 'HH24:MI') AS work_end,
         work_days,
-        revenue_goal_month
+        revenue_goal_month,
+        logo_url,
+        theme
       FROM ${schema}.settings
       ORDER BY created_at NULLS LAST
       LIMIT 1
@@ -57,6 +59,8 @@ router.get("/company", authenticateToken, async (req, res) => {
         work_end: "20:00",
         work_days: [1, 2, 3, 4, 5, 6],
         revenue_goal_month: null,
+        logo_url: null,
+        theme: "teal",
       });
     }
 
@@ -114,6 +118,13 @@ router.put("/company", authenticateToken, requireAdmin, async (req, res) => {
     }
     hours.work_days = [...new Set(d)].sort();
   }
+  if (req.body.theme !== undefined) {
+    if (!["teal", "plum", "forest", "night", "blush"].includes(req.body.theme)) {
+      return res.status(400).json({ message: "Unknown colour palette" });
+    }
+    hours.theme = req.body.theme;
+  }
+  if (req.body.logo_url === null) hours.logo_url = null; // remove the logo
   if (req.body.revenue_goal_month !== undefined) {
     const g = req.body.revenue_goal_month;
     if (g !== null && g !== "" && !(Number(g) >= 0 && Number(g) < 1e9)) {

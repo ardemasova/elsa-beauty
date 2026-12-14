@@ -109,7 +109,7 @@ button.sc-head__cell:hover { background: #f6fafb; }
   cursor: pointer;
   transition: box-shadow 0.15s, transform 0.15s;
 }
-.sc-card:hover { box-shadow: 0 4px 14px rgba(0, 80, 103, 0.18); z-index: 2; }
+.sc-card:hover { box-shadow: 0 4px 14px rgba(var(--brand-rgb), 0.18); z-index: 2; }
 .sc-card:focus-visible { outline: 2px solid var(--db-teal-2); outline-offset: 1px; z-index: 2; }
 .sc-card.is-short { flex-direction: row; align-items: center; gap: 6px; padding-top: 0; padding-bottom: 0; }
 .sc-card__time { font-size: 11px; color: var(--db-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -140,7 +140,7 @@ button.sc-head__cell:hover { background: #f6fafb; }
   cursor: pointer;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
-.sc-sum:hover { border-color: var(--db-teal-2); box-shadow: 0 4px 14px rgba(0, 80, 103, 0.1); }
+.sc-sum:hover { border-color: var(--db-teal-2); box-shadow: 0 4px 14px rgba(var(--brand-rgb), 0.1); }
 .sc-sum.is-today { border-color: var(--db-teal); background: #f2f8f9; }
 .sc-sum.is-closed { background: #f7f8f9; }
 .sc-sum__day { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--db-muted); }

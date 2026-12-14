@@ -1,13 +1,15 @@
 import { useState, useRef, useEffect } from "react";
 import { getAdminAssistantResponse } from "../../api/reportsApi";
 import "./AdminAssistant.css";
+import { useT } from "../../i18n";
 
 export default function AdminAssistant({ token }) {
+  const { t } = useT();
   const [messages, setMessages] = useState([
     {
       id: 1,
       type: "bot",
-      text: "Hello! I'm your AI Assistant. Ask me questions about your business metrics and I'll analyze the data for you.",
+      text: t("Hello! I'm your AI Assistant. Ask me questions about your business metrics and I'll analyze the data for you."),
     },
   ]);
   const [input, setInput] = useState("");
@@ -80,7 +82,7 @@ export default function AdminAssistant({ token }) {
       const errorMessage = {
         id: messages.length + 2,
         type: "bot",
-        text: "Sorry, I encountered an error. Please try again.",
+        text: t("Sorry, I encountered an error. Please try again."),
         isError: true,
       };
       setMessages(prev => [...prev, errorMessage]);
@@ -90,10 +92,10 @@ export default function AdminAssistant({ token }) {
   };
 
   const exampleQuestions = [
-    "Who is the most profitable master this month?",
-    "Where are the most cancellations?",
-    "What's the average check amount?",
-    "Which service generates the most revenue?",
+    t("Who is the most profitable master this month?"),
+    t("Where are the most cancellations?"),
+    t("What's the average check amount?"),
+    t("Which service generates the most revenue?"),
   ];
 
   const handleExampleQuestion = (question) => {
@@ -108,13 +110,13 @@ export default function AdminAssistant({ token }) {
           className="date-toggle"
           onClick={() => setShowDatePicker(!showDatePicker)}
         >
-          📅 {dateRange.from} → {dateRange.to}
+           {dateRange.from} → {dateRange.to}
         </button>
 
         {showDatePicker && (
           <div className="date-picker-panel">
             <div className="date-field">
-              <label>From Date</label>
+              <label>{t("From Date")}</label>
               <input
                 type="date"
                 name="from"
@@ -124,7 +126,7 @@ export default function AdminAssistant({ token }) {
               />
             </div>
             <div className="date-field">
-              <label>To Date</label>
+              <label>{t("To Date")}</label>
               <input
                 type="date"
                 name="to"
@@ -137,7 +139,7 @@ export default function AdminAssistant({ token }) {
               className="btn-close"
               onClick={() => setShowDatePicker(false)}
             >
-              Done
+              {t("Done")}
             </button>
           </div>
         )}
@@ -170,7 +172,7 @@ export default function AdminAssistant({ token }) {
         {/* Example Questions (show when no messages or at start) */}
         {messages.length <= 1 && !loading && (
           <div className="example-questions">
-            <p className="example-title">Try asking:</p>
+            <p className="example-title">{t("Try asking:")}</p>
             <div className="examples-grid">
               {exampleQuestions.map((question, idx) => (
                 <button
@@ -178,7 +180,6 @@ export default function AdminAssistant({ token }) {
                   className="example-btn"
                   onClick={() => handleExampleQuestion(question)}
                 >
-                  <span className="example-icon">✨</span>
                   {question}
                 </button>
               ))}
@@ -192,7 +193,7 @@ export default function AdminAssistant({ token }) {
         <input
           type="text"
           className="message-input"
-          placeholder="Ask me about your business metrics..."
+          placeholder={t("Ask me about your business metrics...")}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           disabled={loading}
@@ -202,7 +203,7 @@ export default function AdminAssistant({ token }) {
           className="btn-send"
           disabled={loading || !input.trim()}
         >
-          {loading ? "⏳" : "📤"}
+          {loading ? "" : ""}
         </button>
       </form>
     </div>

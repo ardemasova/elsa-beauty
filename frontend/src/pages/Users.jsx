@@ -5,8 +5,10 @@ import { getTokenPayload } from "../auth/session";
 import { exportRowsToExcel } from "../utils/exportExcel";
 import "./Appointments.css";
 import "./Users.css";
+import { useT } from "../i18n";
 
 export default function Users() {
+  const { t } = useT();
   const token = localStorage.getItem("token");
   const me = getTokenPayload(token);
   const isOwner = me?.accountRole === "owner";
@@ -50,7 +52,7 @@ export default function Users() {
       const data = await fetchUsers(token, selectedTenantId ? { tenant_id: selectedTenantId } : {});
       setUsers(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(err.message || "Failed to load users");
+      setError(t(err.message) || t("Failed to load users"));
     }
   };
 
@@ -74,7 +76,7 @@ export default function Users() {
       setShowCreateModal(false);
       await loadUsers();
     } catch (err) {
-      setError(err.message || "Failed to create user");
+      setError(t(err.message) || t("Failed to create user"));
     } finally {
       setLoading(false);
     }
@@ -88,7 +90,7 @@ export default function Users() {
       setEditingUser(null);
       await loadUsers();
     } catch (err) {
-      setError(err.message || "Failed to update user");
+      setError(t(err.message) || t("Failed to update user"));
     } finally {
       setLoading(false);
     }
@@ -102,7 +104,7 @@ export default function Users() {
       setDeleteConfirmId(null);
       await loadUsers();
     } catch (err) {
-      setError(err.message || "Failed to delete user");
+      setError(t(err.message) || t("Failed to delete user"));
     } finally {
       setLoading(false);
     }
@@ -121,13 +123,13 @@ export default function Users() {
 
     const fileName = `users_${new Date().toISOString().slice(0, 10)}.xlsx`;
 
-    exportRowsToExcel(rows, "Users", fileName).catch((e) => alert("Export failed: " + e.message));
+    exportRowsToExcel(rows, "Users", fileName).catch((e) => alert(`${t("Export failed")}: ${e.message}`));
   };
 
   return (
     <div className="container">
       <div className="users-header-row">
-        <h2 className="users-title">Users</h2>
+        <h2 className="users-title">{t("Users")}</h2>
 
         <div className="users-header-controls">
           {isOwner && (
@@ -137,21 +139,21 @@ export default function Users() {
             onChange={(e) => setSelectedTenantId(e.target.value)}
             disabled={loading}
           >
-            <option value="">All branches</option>
+            <option value="">{t("All branches")}</option>
             {tenants.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.name} {t.is_active ? "" : "(inactive)"}
+                {t.name} {t.is_active ? "" : t("(inactive)")}
               </option>
             ))}
           </select>
           )}
 
           <button className="add-appointment-btn" onClick={() => setShowCreateModal(true)}>
-            + New User
+            + {t("New User")}
           </button>
 
           <button className="export-btn" type="button" onClick={handleExportExcel} disabled={loading}>
-            Export to Excel
+            {t("Export to Excel")}
           </button>
         </div>
       </div>
@@ -162,10 +164,10 @@ export default function Users() {
         <table>
           <thead>
             <tr>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Branch</th>
-              <th>Actions</th>
+              <th>{t("Email")}</th>
+              <th>{t("Role")}</th>
+              <th>{t("Branch")}</th>
+              <th>{t("Actions")}</th>
             </tr>
           </thead>
 
@@ -191,13 +193,13 @@ export default function Users() {
                   </td>
 
                   <td className="users-branch">
-                    {u.role === "owner" ? "All branches" : u.tenant_name || tenantMap.get(u.tenant_id)?.name || "-"}
+                    {u.role === "owner" ? t("All branches") : u.tenant_name || tenantMap.get(u.tenant_id)?.name || "-"}
                   </td>
 
                   <td className="actions">
                     {(u.id === myId || (u.role !== "owner" && (isOwner || u.role === "master"))) && (
                       <button type="button" className="secondary" onClick={() => setEditingUser(u)} disabled={loading}>
-                        Edit
+                        {t("Edit")}
                       </button>
                     )}
                     {u.id !== myId && u.role !== "owner" && (isOwner || u.role === "master") && (
@@ -207,7 +209,7 @@ export default function Users() {
                         onClick={() => setDeleteConfirmId(u.id)}
                         disabled={loading}
                       >
-                        Delete
+                        {t("Delete")}
                       </button>
                     )}
                   </td>
@@ -216,7 +218,7 @@ export default function Users() {
             ) : (
               <tr>
                 <td colSpan="4" style={{ textAlign: "center", color: "#9ca3af" }}>
-                  No users yet
+                  {t("No users yet")}
                 </td>
               </tr>
             )}
@@ -227,14 +229,14 @@ export default function Users() {
       {/* Create */}
       {showCreateModal && (
         <UserModal
-          title="New User"
+          title={t("New User")}
           loading={loading}
           tenants={tenants}
           isOwner={isOwner}
           initialValues={{ email: "", password: "", role: "master", tenant_ids: selectedTenantId ? [selectedTenantId] : tenants.length === 1 ? [tenants[0].id] : [] }}
           onClose={() => setShowCreateModal(false)}
           onSubmit={(values) => handleCreate(values)}
-          submitLabel="Create"
+          submitLabel={t("Create")}
           passwordHelp=""
         />
       )}
@@ -242,7 +244,7 @@ export default function Users() {
       {/* Edit */}
       {editingUser && (
         <UserModal
-          title="Edit User"
+          title={t("Edit User")}
           loading={loading}
           tenants={tenants}
           isOwner={isOwner}
@@ -260,8 +262,8 @@ export default function Users() {
             if (values.password) updateData.password = values.password; // optional
             return handleUpdate(editingUser.id, updateData);
           }}
-          submitLabel="Save"
-          passwordHelp="Leave empty to keep current password"
+          submitLabel={t("Save")}
+          passwordHelp={t("Leave empty to keep current password")}
         />
       )}
 
@@ -269,14 +271,14 @@ export default function Users() {
       {deleteConfirmId && (
         <div className="modal-overlay" onClick={() => setDeleteConfirmId(null)}>
           <div className="modal-content modal-confirm" onClick={(e) => e.stopPropagation()}>
-            <h3>Delete User</h3>
-            <p>Are you sure you want to delete this user? This action cannot be undone.</p>
+            <h3>{t("Delete User")}</h3>
+            <p>{t("Are you sure you want to delete this user? This action cannot be undone.")}</p>
             <div className="modal-actions">
               <button className="danger" onClick={handleConfirmDelete} disabled={loading}>
-                {loading ? "Deleting..." : "Delete"}
+                {loading ? t("Deleting...") : t("Delete")}
               </button>
               <button type="button" className="secondary" onClick={() => setDeleteConfirmId(null)} disabled={loading}>
-                Cancel
+                {t("Cancel")}
               </button>
             </div>
           </div>
@@ -287,12 +289,13 @@ export default function Users() {
 }
 
 function UserModal({ title, initialValues, loading, onClose, onSubmit, submitLabel, passwordHelp, tenants, isOwner, isSelf = false }) {
+  const { t } = useT();
   const [email, setEmail] = useState(initialValues.email);
   const [password, setPassword] = useState(initialValues.password);
   const [role, setRole] = useState(initialValues.role);
   const [tenantIds, setTenantIds] = useState(initialValues.tenant_ids || []);
   const [formError, setFormError] = useState("");
-  const isEdit = title.startsWith("Edit");
+  const isEdit = Boolean(passwordHelp); // only the edit form offers "leave empty"
 
   // The modal is mounted fresh each time it opens, so initial state is enough
   // (re-syncing on every render used to wipe what the user was typing).
@@ -305,8 +308,8 @@ function UserModal({ title, initialValues, loading, onClose, onSubmit, submitLab
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (password && password.length < 8) return setFormError("Password must be at least 8 characters");
-    if (showBranches && tenantIds.length === 0) return setFormError("Choose at least one branch");
+    if (password && password.length < 8) return setFormError(t("Password must be at least 8 characters"));
+    if (showBranches && tenantIds.length === 0) return setFormError(t("Choose at least one branch"));
     setFormError("");
     onSubmit({ email, password, role, tenant_ids: tenantIds });
   };
@@ -320,10 +323,10 @@ function UserModal({ title, initialValues, loading, onClose, onSubmit, submitLab
           {formError && <p className="appointments-error-message">{formError}</p>}
 
           <div className="form-group">
-            <label>Email *</label>
+            <label>{t("Email *")}</label>
             <input
               type="email"
-              placeholder="e.g., user@example.com"
+              placeholder={t("e.g., user@example.com")}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -332,10 +335,10 @@ function UserModal({ title, initialValues, loading, onClose, onSubmit, submitLab
           </div>
 
           <div className="form-group">
-            <label>Password {isEdit ? "" : "*"}</label>
+            <label>{t("Password")} {isEdit ? "" : "*"}</label>
             <input
               type="password"
-              placeholder={passwordHelp ? `Password (${passwordHelp})` : "At least 8 characters"}
+              placeholder={passwordHelp ? `${t("Password")} (${passwordHelp})` : t("At least 8 characters")}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required={!isEdit}
@@ -352,22 +355,22 @@ function UserModal({ title, initialValues, loading, onClose, onSubmit, submitLab
 
           {canChooseRole ? (
             <div className="form-group">
-              <label>Role *</label>
+              <label>{t("Role *")}</label>
               <select value={role} onChange={(e) => setRole(e.target.value)} required disabled={loading}>
-                <option value="master">Master</option>
-                <option value="admin">Admin</option>
+                <option value="master">{t("Master")}</option>
+                <option value="admin">{t("Admin")}</option>
               </select>
             </div>
           ) : (
             <div className="form-group">
-              <label>Role</label>
+              <label>{t("Role")}</label>
               <input value={role.charAt(0).toUpperCase() + role.slice(1)} disabled readOnly />
             </div>
           )}
 
           {showBranches && (
             <div className="form-group">
-              <label>Branches *</label>
+              <label>{t("Branches *")}</label>
               <div style={{ display: "grid", gap: 6 }}>
                 {tenants.map((t) => (
                   <label key={t.id} style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 500 }}>
@@ -378,7 +381,7 @@ function UserModal({ title, initialValues, loading, onClose, onSubmit, submitLab
                       disabled={loading}
                       style={{ width: "auto" }}
                     />
-                    {t.name} {t.is_active ? "" : "(inactive)"}
+                    {t.name} {t.is_active ? "" : t("(inactive)")}
                   </label>
                 ))}
               </div>
@@ -387,10 +390,10 @@ function UserModal({ title, initialValues, loading, onClose, onSubmit, submitLab
 
           <div className="modal-actions">
             <button type="submit" disabled={loading}>
-              {loading ? "Saving..." : submitLabel}
+              {loading ? t("Saving...") : submitLabel}
             </button>
             <button type="button" className="secondary" onClick={onClose} disabled={loading}>
-              Cancel
+              {t("Cancel")}
             </button>
           </div>
         </form>

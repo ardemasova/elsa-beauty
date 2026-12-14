@@ -1,7 +1,7 @@
 :root {
-  --nav-bg: #005067;
-  --nav-accent: #03839a;
-  --nav-accent-2: #b96c86;
+  --nav-bg: var(--brand);
+  --nav-accent: var(--brand-2);
+  --nav-accent-2: var(--accent);
 
   --border: #e5e7eb;
   --text: #1f2937;
@@ -18,7 +18,7 @@
   border-radius: 12px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   border: 1px solid var(--border);
-  border-top: 4px solid rgba(3, 131, 154, 0.25);
+  border-top: 4px solid rgba(var(--brand-2-rgb), 0.25);
   overflow: hidden;
 }
 
@@ -29,13 +29,13 @@
   position: relative;
   padding: 16px 24px;
   border-bottom: 1px solid var(--border);
-  background: rgba(0, 80, 103, 0.04);
+  background: rgba(var(--brand-rgb), 0.04);
 }
 
 .date-toggle {
   padding: 10px 16px;
   background: #fff;
-  border: 1px solid rgba(0, 80, 103, 0.25);
+  border: 1px solid rgba(var(--brand-rgb), 0.25);
   border-radius: 10px;
   font-weight: 600;
   color: var(--nav-bg);
@@ -47,7 +47,7 @@
 .date-toggle:hover {
   border-color: var(--nav-accent);
   color: var(--nav-accent);
-  background: rgba(3, 131, 154, 0.08);
+  background: rgba(var(--brand-2-rgb), 0.08);
   transform: translateY(-1px);
 }
 
@@ -58,7 +58,7 @@
   margin-top: 10px;
 
   background: #fff;
-  border: 1px solid rgba(0, 80, 103, 0.18);
+  border: 1px solid rgba(var(--brand-rgb), 0.18);
   border-radius: 12px;
   padding: 16px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
@@ -94,7 +94,7 @@
 .date-input:focus {
   outline: none;
   border-color: var(--nav-accent);
-  box-shadow: 0 0 0 3px rgba(3, 131, 154, 0.12);
+  box-shadow: 0 0 0 3px rgba(var(--brand-2-rgb), 0.12);
 }
 
 /* Close button (use primary pink) */
@@ -104,7 +104,7 @@
 
   background: var(--nav-accent-2) !important;
   color: #fff !important;
-  border: 1px solid rgba(185, 108, 134, 0.55) !important;
+  border: 1px solid rgba(var(--accent-rgb), 0.55) !important;
 
   border-radius: 10px;
   font-weight: 600;
@@ -113,8 +113,8 @@
 }
 
 .btn-close:hover:not(:disabled) {
-  background: #a65e76 !important;
-  box-shadow: 0 6px 16px rgba(185, 108, 134, 0.25);
+  background: var(--accent-dark) !important;
+  box-shadow: 0 6px 16px rgba(var(--accent-rgb), 0.25);
   transform: translateY(-1px);
 }
 
@@ -143,7 +143,7 @@
 }
 
 .messages-area::-webkit-scrollbar-track {
-  background: rgba(0, 80, 103, 0.04);
+  background: rgba(var(--brand-rgb), 0.04);
 }
 
 .messages-area::-webkit-scrollbar-thumb {
@@ -199,10 +199,10 @@
 
 /* bot bubble => light teal */
 .message-bot .message-content {
-  background: rgba(3, 131, 154, 0.10);
+  background: rgba(var(--brand-2-rgb), 0.10);
   color: var(--text);
   border-bottom-left-radius: 6px;
-  border: 1px solid rgba(3, 131, 154, 0.12);
+  border: 1px solid rgba(var(--brand-2-rgb), 0.12);
 }
 
 .message-bot .message-content.error {
@@ -224,7 +224,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 80, 103, 0.06);
+  background: rgba(var(--brand-rgb), 0.06);
   border: 1px solid var(--border);
 }
 
@@ -268,7 +268,7 @@
 .example-questions {
   padding: 20px 24px;
   border-top: 1px solid var(--border);
-  background: rgba(0, 80, 103, 0.04);
+  background: rgba(var(--brand-rgb), 0.04);
 }
 
 .example-title {
@@ -289,7 +289,7 @@
 .example-btn {
   padding: 12px 16px;
   background: #fff;
-  border: 1px solid rgba(0, 80, 103, 0.18);
+  border: 1px solid rgba(var(--brand-rgb), 0.18);
   border-radius: 12px;
   font-size: 13px;
   color: var(--text);
@@ -304,7 +304,7 @@
 
 .example-btn:hover {
   border-color: var(--nav-accent);
-  background: rgba(3, 131, 154, 0.06);
+  background: rgba(var(--brand-2-rgb), 0.06);
   transform: translateY(-1px);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
 }
@@ -341,7 +341,7 @@
 .message-input:focus {
   outline: none;
   border-color: var(--nav-accent);
-  box-shadow: 0 0 0 3px rgba(3, 131, 154, 0.12);
+  box-shadow: 0 0 0 3px rgba(var(--brand-2-rgb), 0.12);
 }
 
 .message-input::placeholder {
@@ -363,7 +363,7 @@
   background-color: var(--nav-accent-2) !important;
   color: #fff !important;
 
-  border: 1px solid rgba(185, 108, 134, 0.55) !important;
+  border: 1px solid rgba(var(--accent-rgb), 0.55) !important;
   border-radius: 12px;
 
   font-size: 14px;
@@ -374,8 +374,8 @@
 }
 
 .btn-send:hover:not(:disabled) {
-  background: #a65e76 !important;
-  box-shadow: 0 6px 16px rgba(185, 108, 134, 0.25);
+  background: var(--accent-dark) !important;
+  box-shadow: 0 6px 16px rgba(var(--accent-rgb), 0.25);
   transform: translateY(-1px);
 }
 

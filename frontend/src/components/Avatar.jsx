@@ -14,14 +14,14 @@ const initials = (name) =>
  * Photo, or the name's initials when there is no photo or the file is missing
  * (no broken-image icon).
  */
-export default function Avatar({ url, name, size = 44, shape = "circle", color = "#03839a" }) {
+export default function Avatar({ url, name, size = 44, shape = "circle", color = "var(--brand-2)", fit = "cover", width }) {
   // remember which address failed, so a new photo is tried again
   const [failedUrl, setFailedUrl] = useState(null);
   const failed = failedUrl === url;
 
   const src = url && !failed ? (url.startsWith("blob:") ? url : toAbsoluteUploadUrl(url)) : "";
   const style = {
-    width: size,
+    width: width || size,
     height: size,
     borderRadius: shape === "circle" ? "50%" : Math.round(size / 5),
     flex: "none",
@@ -39,7 +39,7 @@ export default function Avatar({ url, name, size = 44, shape = "circle", color =
         alt={name ? `${name} photo` : ""}
         loading="lazy"
         onError={() => setFailedUrl(url)}
-        style={{ ...style, objectFit: "cover", border: "1px solid rgba(0, 80, 103, 0.15)" }}
+        style={{ ...style, objectFit: fit, background: fit === "contain" ? "#fff" : undefined, padding: fit === "contain" ? 4 : 0, boxSizing: "border-box", border: "1px solid rgba(var(--brand-rgb), 0.15)" }}
       />
     );
   }
@@ -48,7 +48,7 @@ export default function Avatar({ url, name, size = 44, shape = "circle", color =
       aria-label={name || undefined}
       style={{
         ...style,
-        background: `${color}22`,
+        background: `color-mix(in srgb, ${color} 14%, white)`,
         color,
         fontSize: Math.max(11, Math.round(size * 0.36)),
         fontWeight: 600,

@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { createPayment } from "../../api/paymentsApi";
 import "./CreatePaymentModal.css";
+import { useT, getLocale } from "../../i18n";
 
 export default function CreatePaymentModal({ onClose, onSuccess, partners, appointments, token }) {
+  const { t } = useT();
   const [formData, setFormData] = useState({
     partner_id: "",
     appointment_id: "",
@@ -42,7 +44,7 @@ export default function CreatePaymentModal({ onClose, onSuccess, partners, appoi
       await createPayment(token, formData);
       onSuccess();
     } catch (err) {
-      setError(err.message || "Failed to create payment");
+      setError(t(err.message) || t("Failed to create payment"));
     } finally {
       setLoading(false);
     }
@@ -56,20 +58,20 @@ export default function CreatePaymentModal({ onClose, onSuccess, partners, appoi
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h2>Create Payment</h2>
+        <h2>{t("Create Payment")}</h2>
         
         {error && <div className="error-message">{error}</div>}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label>Partner *</label>
+            <label>{t("Partner *")}</label>
             <select
               name="partner_id"
               value={formData.partner_id}
               onChange={handleChange}
               required
             >
-              <option value="">Select a partner</option>
+              <option value="">{t("Select a partner")}</option>
               {partners.map(partner => (
                 <option key={partner.id} value={partner.id}>
                   {partner.name} ({partner.type === 'customer' ? 'Customer' : 'Vendor'})
@@ -79,7 +81,7 @@ export default function CreatePaymentModal({ onClose, onSuccess, partners, appoi
           </div>
 
           <div className="form-group">
-            <label>Payment Type *</label>
+            <label>{t("Payment Type *")}</label>
             <select
               name="type"
               value={formData.type}
@@ -87,31 +89,31 @@ export default function CreatePaymentModal({ onClose, onSuccess, partners, appoi
               disabled
               className="disabled-field"
             >
-              <option value="incoming">Incoming (Customer)</option>
-              <option value="outgoing">Outgoing (Vendor)</option>
+              <option value="incoming">{t("Incoming (Customer)")}</option>
+              <option value="outgoing">{t("Outgoing (Vendor)")}</option>
             </select>
-            <small>Automatically set based on partner type</small>
+            <small>{t("Automatically set based on partner type")}</small>
           </div>
 
           <div className="form-group">
-            <label>Appointment (Optional)</label>
+            <label>{t("Appointment (Optional)")}</label>
             <select
               name="appointment_id"
               value={formData.appointment_id}
               onChange={handleChange}
               disabled={!formData.partner_id}
             >
-              <option value="">No appointment</option>
+              <option value="">{t("No appointment")}</option>
               {filteredAppointments.map(apt => (
                 <option key={apt.id} value={apt.id}>
-                  {apt.master_name} - {new Date(apt.start_time).toLocaleDateString()} {new Date(apt.start_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                  {apt.master_name} - {new Date(apt.start_time).toLocaleDateString(getLocale())} {new Date(apt.start_time).toLocaleTimeString(getLocale(), {hour: '2-digit', minute:'2-digit'})}
                 </option>
               ))}
             </select>
           </div>
 
           <div className="form-group">
-            <label>Amount *</label>
+            <label>{t("Amount *")}</label>
             <input
               type="number"
               name="amount"
@@ -124,24 +126,24 @@ export default function CreatePaymentModal({ onClose, onSuccess, partners, appoi
           </div>
 
           <div className="form-group">
-            <label>Method *</label>
+            <label>{t("Method *")}</label>
             <select
               name="method"
               value={formData.method}
               onChange={handleChange}
               required
             >
-              <option value="card">Card</option>
-              <option value="cash">Cash</option>
+              <option value="card">{t("Card")}</option>
+              <option value="cash">{t("Cash")}</option>
             </select>
           </div>
 
           <div className="modal-actions">
             <button type="button" className="btn-secondary" onClick={onClose}>
-              Cancel
+              {t("Cancel")}
             </button>
             <button type="submit" className="btn-primary" disabled={loading || !formData.partner_id}>
-              {loading ? "Creating..." : "Create"}
+              {loading ? t("Creating...") : t("Create")}
             </button>
           </div>
         </form>

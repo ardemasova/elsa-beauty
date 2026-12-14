@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { fetchMasters, fetchMyMaster, fetchClients, fetchServices, createAppointment } from "../../api/api";
 import "./CreateAppointmentModal.css";
+import { useT } from "../../i18n";
 
 function decodeToken(token) {
   if (!token) return null;
@@ -12,6 +13,7 @@ function decodeToken(token) {
 }
 
 export default function CreateAppointmentModal({ onClose, onSuccess, initialMasterId = "", initialStart = "" }) {
+  const { t } = useT();
   const [masters, setMasters] = useState([]);
   const [clients, setClients] = useState([]);
   const [services, setServices] = useState([]);
@@ -48,7 +50,7 @@ export default function CreateAppointmentModal({ onClose, onSuccess, initialMast
     try {
       setError("");
 
-      // ✅ masters: admin -> /masters, master -> /masters/me
+      //  masters: admin -> /masters, master -> /masters/me
       let mastersData = [];
       if (isAdmin) {
         mastersData = await fetchMasters(token);
@@ -69,11 +71,11 @@ export default function CreateAppointmentModal({ onClose, onSuccess, initialMast
         setMasterId((cur) => cur || mastersData[0].id);
       }
     } catch (err) {
-      setError(err.message || "Failed to load data");
+      setError(t(err.message) || t("Failed to load data"));
     }
   };
 
-  // ✅ If Day Off selected => client must be empty (and not required)
+  //  If Day Off selected => client must be empty (and not required)
   useEffect(() => {
     if (isDayOff && clientId) {
       setClientId("");
@@ -88,7 +90,7 @@ export default function CreateAppointmentModal({ onClose, onSuccess, initialMast
     try {
       await createAppointment(token, {
         master_id: masterId,
-        // ✅ allow null client only for Day Off
+        //  allow null client only for Day Off
         client_id: isDayOff ? null : clientId,
         service_id: serviceId,
         start_time: startTime,
@@ -96,13 +98,13 @@ export default function CreateAppointmentModal({ onClose, onSuccess, initialMast
 
       onSuccess();
     } catch (err) {
-      setError(err.message || "Failed to create appointment");
+      setError(t(err.message) || t("Failed to create appointment"));
     } finally {
       setLoading(false);
     }
   };
 
-  const masterSelectDisabled = loading || !isAdmin; // ✅ master cannot choose another master
+  const masterSelectDisabled = loading || !isAdmin; //  master cannot choose another master
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -111,21 +113,21 @@ export default function CreateAppointmentModal({ onClose, onSuccess, initialMast
           ×
         </button>
 
-        <h2>New Appointment</h2>
+        <h2>{t("New Appointment")}</h2>
 
         {error && <p className="error-message">{error}</p>}
 
         {isDayOff && (
           <p className="info-message" style={{ marginTop: 8 }}>
-            Day Off selected — Client is not required and will be empty.
+            {t("Day Off selected — Client is not required and will be empty.")}
           </p>
         )}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label>Master</label>
+            <label>{t("Master")}</label>
             <select value={masterId} onChange={(e) => setMasterId(e.target.value)} required disabled={masterSelectDisabled}>
-              <option value="">{isAdmin ? "Select Master" : "Loading..."}</option>
+              <option value="">{isAdmin ? t("Select Master") : t("Loading...")}</option>
               {masters.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
@@ -136,7 +138,7 @@ export default function CreateAppointmentModal({ onClose, onSuccess, initialMast
 
           <div className="form-group">
             <label>
-              Client {isDayOff ? "(not required for Day Off)" : ""}
+              Client {isDayOff ? t("(not required for Day Off)") : ""}
             </label>
             <select
               value={clientId}
@@ -144,7 +146,7 @@ export default function CreateAppointmentModal({ onClose, onSuccess, initialMast
               required={!isDayOff}
               disabled={loading || isDayOff}
             >
-              <option value="">{isDayOff ? "No client" : "Select Client"}</option>
+              <option value="">{isDayOff ? t("No client") : t("Select Client")}</option>
               {clients.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -154,9 +156,9 @@ export default function CreateAppointmentModal({ onClose, onSuccess, initialMast
           </div>
 
           <div className="form-group">
-            <label>Service</label>
+            <label>{t("Service")}</label>
             <select value={serviceId} onChange={(e) => setServiceId(e.target.value)} required disabled={loading}>
-              <option value="">Select Service</option>
+              <option value="">{t("Select Service")}</option>
               {services.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name} ({s.duration} min)
@@ -166,7 +168,7 @@ export default function CreateAppointmentModal({ onClose, onSuccess, initialMast
           </div>
 
           <div className="form-group">
-            <label>Start Time</label>
+            <label>{t("Start Time")}</label>
             <input
               type="datetime-local"
               value={startTime}
@@ -184,14 +186,14 @@ export default function CreateAppointmentModal({ onClose, onSuccess, initialMast
                 !masterId ||
                 !serviceId ||
                 !startTime ||
-                (!isDayOff && !clientId) // ✅ client required except Day Off
+                (!isDayOff && !clientId) //  client required except Day Off
               }
               className="btn-submit"
             >
-              {loading ? "Creating..." : "Create Appointment"}
+              {loading ? t("Creating...") : t("Create Appointment")}
             </button>
             <button type="button" onClick={onClose} disabled={loading} className="btn-cancel">
-              Cancel
+              {t("Cancel")}
             </button>
           </div>
         </form>

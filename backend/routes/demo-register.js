@@ -1,5 +1,8 @@
 /**
- * POST /api/demo-register  { email, name, phone? }
+ * POST /api/demo-register  { email, name, phone?, language? }
+ *
+ * language (en/es/ru, else the browser's Accept-Language) sets the language of
+ * the access email and of the new login's interface.
  *
  * Every demo sign-up gets its OWN account and branch, filled with a copy of the
  * frozen demo data (DEMO_TEMPLATE_SCHEMA, default "demo_template", created
@@ -12,6 +15,7 @@ const crypto = require("crypto");
 const db = require("../db");
 const { createAccount } = require("../services/provisioning");
 const { sendDemoAccessEmail } = require("../services/emailService");
+const { pickLanguage } = require("../services/mailText");
 
 const router = express.Router();
 
@@ -23,6 +27,7 @@ router.post("/", async (req, res, next) => {
   const email = String(req.body?.email || "").trim().toLowerCase();
   const name = String(req.body?.name || "").trim();
   const phone = req.body?.phone ? String(req.body.phone).trim().slice(0, 30) : null;
+  const language = pickLanguage(req.body?.language, req.get("accept-language"));
 
   if (!email || !name) return res.status(400).json({ success: false, message: "Email and name are required" });
   if (!isValidEmail(email)) return res.status(400).json({ success: false, message: "Invalid email format" });
@@ -41,6 +46,7 @@ router.post("/", async (req, res, next) => {
       ownerPassword: password,
       ownerName: name,
       ownerPhone: phone,
+      ownerLanguage: language,
       branchName: "Demo salon",
       isDemo: true,
       cloneFrom: process.env.DEMO_TEMPLATE_SCHEMA || "demo_template",
@@ -54,7 +60,7 @@ router.post("/", async (req, res, next) => {
   }
 
   try {
-    await sendDemoAccessEmail({ email, name }, password);
+    await sendDemoAccessEmail({ email, name, language }, password);
   } catch (err) {
     // Without the email the person cannot log in: undo, so they can simply retry.
     console.error("Demo email failed:", err.message);
